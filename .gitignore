@@ -1,0 +1,12 @@
+/tdarr/inventory.md
+/tdarr/flows/original/
+/tdarr/flows/development/
+.env
+.env.*
+*.key
+*.pem
+*.log
+*.mkv
+*.mp4
+*.zip
+.tdarr-*/

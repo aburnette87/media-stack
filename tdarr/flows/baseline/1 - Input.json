@@ -1,0 +1,1893 @@
+{
+  "_id": "htpX8Ypt1",
+  "name": "1 - Input",
+  "priority": 0,
+  "flowPlugins": [
+    {
+      "name": "ℹ️ The Quality Setting VAAPI will use  \nScale: \n-compression_level=0 -> speed preset only.\n-compression_level=1 -> balanced preset with pre-encode and VBAQ enabled (hardcoded, recommended value by AMD).\n-compression_level=11 -> balanced preset with pre-encode enabled (2+8+1).\n-compression_level=19 -> balanced preset with VBAQ enabled (2+16+1).\n-compression_level=29 -> quality preset with pre-encode and VBAQ enabled (4+8+16+1).",
+      "sourceRepo": "Community",
+      "pluginName": "comment",
+      "version": "1.0.0",
+      "fpEnabled": true,
+      "id": "4rPvbA-Ys",
+      "position": {
+        "x": 2467.4930024985206,
+        "y": -1336.701781403213
+      }
+    },
+    {
+      "name": "ℹ️ Fine tuning of the VAAPI command",
+      "sourceRepo": "Community",
+      "pluginName": "comment",
+      "version": "1.0.0",
+      "fpEnabled": true,
+      "id": "HbjH2WF30",
+      "position": {
+        "x": 2482.2600927592557,
+        "y": -909.5366124143754
+      }
+    },
+    {
+      "name": "Input - Set Flow Variable fl_vaapi_main🎯",
+      "sourceRepo": "Community",
+      "pluginName": "setFlowVariable",
+      "version": "1.0.0",
+      "inputsDB": {
+        "variable": "fl_vaapi_main",
+        "value": ""
+      },
+      "fpEnabled": true,
+      "id": "-KmecX3NJ",
+      "position": {
+        "x": 2628.8557192185203,
+        "y": -819.7663604095353
+      }
+    },
+    {
+      "name": "ℹ️ Fine tuning of the AMF command",
+      "sourceRepo": "Community",
+      "pluginName": "comment",
+      "version": "1.0.0",
+      "fpEnabled": true,
+      "id": "Horxr9wo9",
+      "position": {
+        "x": 2049.2600927592557,
+        "y": -888.5366124143757
+      }
+    },
+    {
+      "name": "Input - Set Flow Variable fl_vaapi_quality🎯",
+      "sourceRepo": "Community",
+      "pluginName": "setFlowVariable",
+      "version": "1.0.0",
+      "inputsDB": {
+        "variable": "fl_vaapi_quality",
+        "value": "-compression_level 29"
+      },
+      "fpEnabled": true,
+      "id": "APub8Swts",
+      "position": {
+        "x": 2627.600402207049,
+        "y": -979.7754302520392
+      }
+    },
+    {
+      "name": "Variables - Video Encoding Customize VAAPI ℹ️",
+      "sourceRepo": "Community",
+      "pluginName": "comment",
+      "version": "1.0.0",
+      "fpEnabled": true,
+      "id": "c8MqCQSzP",
+      "position": {
+        "x": 2626.393967886982,
+        "y": -1323.2171398452676
+      }
+    },
+    {
+      "name": "ℹ️ The Quality Setting AMF will use.\nScale:\nspeed\nbalanced\nquality",
+      "sourceRepo": "Community",
+      "pluginName": "comment",
+      "version": "1.0.0",
+      "fpEnabled": true,
+      "id": "7E_h7dYmn",
+      "position": {
+        "x": 2043.493002498521,
+        "y": -1253.701781403213
+      }
+    },
+    {
+      "name": "Input - Set Flow Variable fl_amf_main🎯",
+      "sourceRepo": "Community",
+      "pluginName": "setFlowVariable",
+      "version": "1.0.0",
+      "inputsDB": {
+        "variable": "fl_amf_main",
+        "value": "-usage transcoding"
+      },
+      "fpEnabled": true,
+      "id": "Kirdl5bVZ",
+      "position": {
+        "x": 2132.8557192185203,
+        "y": -790.7663604095353
+      }
+    },
+    {
+      "name": "Input - Set Flow Variable fl_amf_quality🎯",
+      "sourceRepo": "Community",
+      "pluginName": "setFlowVariable",
+      "version": "1.0.0",
+      "inputsDB": {
+        "variable": "fl_amf_quality",
+        "value": "-quality quality"
+      },
+      "fpEnabled": true,
+      "id": "XDF-ZFaI8",
+      "position": {
+        "x": 2133.600402207049,
+        "y": -1107.775430252039
+      }
+    },
+    {
+      "name": "Variables - Video Encoding Customize AMF (AMD) ℹ️",
+      "sourceRepo": "Community",
+      "pluginName": "comment",
+      "version": "1.0.0",
+      "fpEnabled": true,
+      "id": "CtlVjs1RR",
+      "position": {
+        "x": 2134.393967886982,
+        "y": -1322.2171398452676
+      }
+    },
+    {
+      "name": "ℹ️ This is for cq encoding.  How often we query to check file size.  40 = 40 seconds",
+      "sourceRepo": "Community",
+      "pluginName": "comment",
+      "version": "1.0.0",
+      "fpEnabled": true,
+      "id": "K8trD9DCB",
+      "position": {
+        "x": 51.971971197265475,
+        "y": -471.5693594176077
+      }
+    },
+    {
+      "name": "Input - Set Flow Variable fl_cq_filesize_ratio_time 🎯",
+      "sourceRepo": "Community",
+      "pluginName": "setFlowVariable",
+      "version": "1.0.0",
+      "inputsDB": {
+        "variable": "fl_cq_filesize_ratio_time",
+        "value": "40"
+      },
+      "fpEnabled": true,
+      "id": "XkbKW5wlt",
+      "position": {
+        "x": 351.0023753441212,
+        "y": -355.8896272879622
+      }
+    },
+    {
+      "name": "ℹ️ This is for the fallback cq encoding method.  We use Check Live Filesize to ensure the output is smaller than the input file.  Set as a percentage.  Where 85 = 85%.  85% would mean that the output file must be smaller than 85% of the original input file size.\nIf it's not, then cq encoding stops.",
+      "sourceRepo": "Community",
+      "pluginName": "comment",
+      "version": "1.0.0",
+      "fpEnabled": true,
+      "id": "bslv19W8q",
+      "position": {
+        "x": -102.56643926843684,
+        "y": -699.556989237217
+      }
+    },
+    {
+      "name": "Input - Set Flow Variable fl_cq_filesize_ratio🎯",
+      "sourceRepo": "Community",
+      "pluginName": "setFlowVariable",
+      "version": "1.0.0",
+      "inputsDB": {
+        "variable": "fl_cq_filesize_ratio",
+        "value": "85"
+      },
+      "fpEnabled": true,
+      "id": "5o_ZX8OYi",
+      "position": {
+        "x": 350.263163755709,
+        "y": -465.7604316651229
+      }
+    },
+    {
+      "name": "ℹ️ This is a place to add general ffmpeg flags that apply to all encoders",
+      "sourceRepo": "Community",
+      "pluginName": "comment",
+      "version": "1.0.0",
+      "fpEnabled": true,
+      "id": "EJ7ugSUhO",
+      "position": {
+        "x": 55.779909308384504,
+        "y": -662.5310001030746
+      }
+    },
+    {
+      "name": "ℹ️ Used to deinterlace .ts tv broadcasts.  Set to true or false",
+      "sourceRepo": "Community",
+      "pluginName": "comment",
+      "version": "1.0.0",
+      "fpEnabled": true,
+      "id": "FacWVu3PY",
+      "position": {
+        "x": 54.53074085296748,
+        "y": -769.1167867173225
+      }
+    },
+    {
+      "name": "Input - Set Flow Variable fl_ffmpeg_main 🎯",
+      "sourceRepo": "Community",
+      "pluginName": "setFlowVariable",
+      "version": "1.0.0",
+      "inputsDB": {
+        "variable": "fl_ffmpeg_main",
+        "value": "-max_muxing_queue_size 9999 -probesize 1000000 -analyzeduration 5000000"
+      },
+      "fpEnabled": true,
+      "id": "xg0Zl7npQ",
+      "position": {
+        "x": 350.6515120658205,
+        "y": -560.8898811018267
+      }
+    },
+    {
+      "name": "Input - Set Flow Variable do_deinterlace 🎯",
+      "sourceRepo": "Community",
+      "pluginName": "setFlowVariable",
+      "version": "1.0.0",
+      "inputsDB": {
+        "variable": "do_deinterlace",
+        "value": "true"
+      },
+      "fpEnabled": true,
+      "id": "kIngctdNa",
+      "position": {
+        "x": 351.816077906248,
+        "y": -667.7749862566877
+      }
+    },
+    {
+      "name": "Sort & Tag - Set Flow Variable is_vid_other 🎯",
+      "sourceRepo": "Community",
+      "pluginName": "setFlowVariable",
+      "version": "1.0.0",
+      "inputsDB": {
+        "variable": "is_vid_other",
+        "value": "true"
+      },
+      "fpEnabled": true,
+      "id": "BJc8ojEjU",
+      "position": {
+        "x": 998.0120261821264,
+        "y": 1045.723191842916
+      }
+    },
+    {
+      "name": "Sort & Tag - Set Flow Variable is_4K 🎯",
+      "sourceRepo": "Community",
+      "pluginName": "setFlowVariable",
+      "version": "1.0.0",
+      "inputsDB": {
+        "variable": "is_4K",
+        "value": "true"
+      },
+      "fpEnabled": true,
+      "id": "vOLxp6jqn",
+      "position": {
+        "x": 849.2611946375436,
+        "y": 1046.707057185266
+      }
+    },
+    {
+      "name": "Sort & Tag - Set Flow Variable is_1440p🎯",
+      "sourceRepo": "Community",
+      "pluginName": "setFlowVariable",
+      "version": "1.0.0",
+      "inputsDB": {
+        "variable": "is_1440p",
+        "value": "true"
+      },
+      "fpEnabled": true,
+      "id": "vZeLbiTu7",
+      "position": {
+        "x": 700.0184304217859,
+        "y": 1046.3284392931453
+      }
+    },
+    {
+      "name": "Sort & Tag - Set Flow Variable is_1080p🎯",
+      "sourceRepo": "Community",
+      "pluginName": "setFlowVariable",
+      "version": "1.0.0",
+      "inputsDB": {
+        "variable": "is_1080p",
+        "value": "true"
+      },
+      "fpEnabled": true,
+      "id": "0mDiymjG6",
+      "position": {
+        "x": 549.905115642732,
+        "y": 1045.949821401024
+      }
+    },
+    {
+      "name": "Sort & Tag - Set Flow Variable is_720p🎯",
+      "sourceRepo": "Community",
+      "pluginName": "setFlowVariable",
+      "version": "1.0.0",
+      "inputsDB": {
+        "variable": "is_720p",
+        "value": "true"
+      },
+      "fpEnabled": true,
+      "id": "VGXapbft5",
+      "position": {
+        "x": 400.1704187557991,
+        "y": 1046.8203719643195
+      }
+    },
+    {
+      "name": "Sort & Tag - Set Flow Variable is_576p 🎯",
+      "sourceRepo": "Community",
+      "pluginName": "setFlowVariable",
+      "version": "1.0.0",
+      "inputsDB": {
+        "variable": "is_576p",
+        "value": "true"
+      },
+      "fpEnabled": true,
+      "id": "TvXXyca5m",
+      "position": {
+        "x": 249.18655341344908,
+        "y": 1048.1828551987912
+      }
+    },
+    {
+      "name": "Sort & Tag - Set Flow Variable is_480p 🎯",
+      "sourceRepo": "Community",
+      "pluginName": "setFlowVariable",
+      "version": "1.0.0",
+      "inputsDB": {
+        "variable": "is_480p",
+        "value": "true"
+      },
+      "fpEnabled": true,
+      "id": "eZlcFyas1",
+      "position": {
+        "x": 98.20268807109892,
+        "y": 1049.5453384332625
+      }
+    },
+    {
+      "name": "Sort & Tag - Tag for Resolution ℹ️",
+      "sourceRepo": "Community",
+      "pluginName": "comment",
+      "version": "1.0.0",
+      "fpEnabled": true,
+      "id": "gidO9thTZ",
+      "position": {
+        "x": 528.0018547049071,
+        "y": 841.7632691051521
+      }
+    },
+    {
+      "name": "ℹ️ The Quality Setting CPU will use.  Scale:\nveryfast, faster, fast, medium, slow, slower, veryslow",
+      "sourceRepo": "Community",
+      "pluginName": "comment",
+      "version": "1.0.0",
+      "fpEnabled": true,
+      "id": "8JScSknhL",
+      "position": {
+        "x": 1727.493002498521,
+        "y": -1258.701781403213
+      }
+    },
+    {
+      "name": "Input - Set Flow Variable fl_cpu_main🎯",
+      "sourceRepo": "Community",
+      "pluginName": "setFlowVariable",
+      "version": "1.0.0",
+      "inputsDB": {
+        "variable": "fl_cpu_main",
+        "value": ""
+      },
+      "fpEnabled": true,
+      "id": "CfQ5R76K8",
+      "position": {
+        "x": 1810.855719218521,
+        "y": -802.7663604095354
+      }
+    },
+    {
+      "name": "ℹ️ Fine tuning of the CPU command",
+      "sourceRepo": "Community",
+      "pluginName": "comment",
+      "version": "1.0.0",
+      "fpEnabled": true,
+      "id": "YnBm6uVAD",
+      "position": {
+        "x": 1724.2600927592557,
+        "y": -896.5366124143758
+      }
+    },
+    {
+      "name": "Input - Set Flow Variable fl_cpu_quality🎯",
+      "sourceRepo": "Community",
+      "pluginName": "setFlowVariable",
+      "version": "1.0.0",
+      "inputsDB": {
+        "variable": "fl_cpu_quality",
+        "value": "-preset medium"
+      },
+      "fpEnabled": true,
+      "id": "KtEhs8mRz",
+      "position": {
+        "x": 1811.6004022070497,
+        "y": -1103.775430252039
+      }
+    },
+    {
+      "name": "Variables - Video Encoding Customize CPU libx265 ℹ️",
+      "sourceRepo": "Community",
+      "pluginName": "comment",
+      "version": "1.0.0",
+      "fpEnabled": true,
+      "id": "9HN03eu7I",
+      "position": {
+        "x": 1811.3939678869824,
+        "y": -1312.2171398452676
+      }
+    },
+    {
+      "name": "Sort & Tag - Set Flow Variable is_hdr 🎯",
+      "sourceRepo": "Community",
+      "pluginName": "setFlowVariable",
+      "version": "1.0.0",
+      "inputsDB": {
+        "variable": "is_hdr",
+        "value": "true"
+      },
+      "fpEnabled": true,
+      "id": "YF0BETBk-",
+      "position": {
+        "x": 857.8147119364919,
+        "y": 694.8526412796199
+      }
+    },
+    {
+      "name": "Sort & Tag - File is not HDR ℹ️",
+      "sourceRepo": "Community",
+      "pluginName": "comment",
+      "version": "1.0.0",
+      "fpEnabled": true,
+      "id": "9SRtFxz_G",
+      "position": {
+        "x": 1031.6720129612404,
+        "y": 695.1321565792827
+      }
+    },
+    {
+      "name": "ℹ️\n- Treat as Beta software, do not run this on your main library\n- Currently setup to be used with an Input and an Output Directory.\n- Works with HDR, but NOT DV.  Do not process DV and HDR+ with this, could cause playback errors.",
+      "sourceRepo": "Community",
+      "pluginName": "comment",
+      "version": "1.0.0",
+      "fpEnabled": true,
+      "id": "EX_Y6GAzU",
+      "position": {
+        "x": 96.13404025806506,
+        "y": -1976.9513539644645
+      }
+    },
+    {
+      "name": "ℹ️ Fine tuning of the QSV command",
+      "sourceRepo": "Community",
+      "pluginName": "comment",
+      "version": "1.0.0",
+      "fpEnabled": true,
+      "id": "NChZbnXOV",
+      "position": {
+        "x": 1396.5544630677923,
+        "y": -883.8569718570551
+      }
+    },
+    {
+      "name": "ℹ️ The Quality Setting QSV will use.  Scale:\nveryfast, faster, fast, medium, slow, slower, veryslow",
+      "sourceRepo": "Community",
+      "pluginName": "comment",
+      "version": "1.0.0",
+      "fpEnabled": true,
+      "id": "80rjksgQ0",
+      "position": {
+        "x": 1407.4930024985213,
+        "y": -1257.701781403213
+      }
+    },
+    {
+      "name": "Input - Set Flow Variable fl_qsv_quality🎯",
+      "sourceRepo": "Community",
+      "pluginName": "setFlowVariable",
+      "version": "1.0.0",
+      "inputsDB": {
+        "variable": "fl_qsv_quality",
+        "value": "-preset slower"
+      },
+      "fpEnabled": true,
+      "id": "tm4a907sb",
+      "position": {
+        "x": 1490.6941320916203,
+        "y": -1117.1240751023777
+      }
+    },
+    {
+      "name": "Input - Set Flow Variable fl_qsv_main🎯",
+      "sourceRepo": "Community",
+      "pluginName": "setFlowVariable",
+      "version": "1.0.0",
+      "inputsDB": {
+        "variable": "fl_qsv_main",
+        "value": ""
+      },
+      "fpEnabled": true,
+      "id": "8yoAmALSV",
+      "position": {
+        "x": 1490.8199996663875,
+        "y": -797.9216749218797
+      }
+    },
+    {
+      "name": "Variables - Video Encoding Customize QSV (intel) ℹ️",
+      "sourceRepo": "Community",
+      "pluginName": "comment",
+      "version": "1.0.0",
+      "fpEnabled": true,
+      "id": "keUbLeDbW",
+      "position": {
+        "x": 1490.7349028979454,
+        "y": -1304.981985292825
+      }
+    },
+    {
+      "name": "ℹ️ Fine tuning of the NVENC command",
+      "sourceRepo": "Community",
+      "pluginName": "comment",
+      "version": "1.0.0",
+      "fpEnabled": true,
+      "id": "_bgbyE6TA",
+      "position": {
+        "x": 1066.2371816864404,
+        "y": -882.4944886225836
+      }
+    },
+    {
+      "name": "Input - Set Flow Variable fl_nvenc_main🎯",
+      "sourceRepo": "Community",
+      "pluginName": "setFlowVariable",
+      "version": "1.0.0",
+      "inputsDB": {
+        "variable": "fl_nvenc_main",
+        "value": "-spatial-aq 1 -aq-strength 8"
+      },
+      "fpEnabled": true,
+      "id": "SGW3kM8y2",
+      "position": {
+        "x": 1160.7554686023896,
+        "y": -799.7993533370853
+      }
+    },
+    {
+      "name": "ℹ️ The Quality Setting NVENC will use.  From a Scale of p1-p7, with p7 being the slowest and highest quality.",
+      "sourceRepo": "Community",
+      "pluginName": "comment",
+      "version": "1.0.0",
+      "fpEnabled": true,
+      "id": "y0M5XrBWr",
+      "position": {
+        "x": 1061.505810977839,
+        "y": -1063.9476236802984
+      }
+    },
+    {
+      "name": "Input - Set Flow Variable fl_nvenc_quality 🎯",
+      "sourceRepo": "Community",
+      "pluginName": "setFlowVariable",
+      "version": "1.0.0",
+      "inputsDB": {
+        "variable": "fl_nvenc_quality",
+        "value": "-preset p7"
+      },
+      "fpEnabled": true,
+      "id": "tQT-xnl9o",
+      "position": {
+        "x": 1161.2474012735645,
+        "y": -926.4078029071442
+      }
+    },
+    {
+      "name": "Input - Set Flow Variable fl_nvenc_b-frames🎯",
+      "sourceRepo": "Community",
+      "pluginName": "setFlowVariable",
+      "version": "1.0.0",
+      "inputsDB": {
+        "variable": "fl_nvenc_b-frames",
+        "value": "-bf 4"
+      },
+      "fpEnabled": true,
+      "id": "2hKuMEpT1",
+      "position": {
+        "x": 1161.820555126866,
+        "y": -1109.918908969385
+      }
+    },
+    {
+      "name": "ℹ️ If you have 2000 series Nvidia and up, then enable b frames:\n-bf 4\n\nIf you have an older card, then disable the plugin",
+      "sourceRepo": "Community",
+      "pluginName": "comment",
+      "version": "1.0.0",
+      "fpEnabled": true,
+      "id": "VL1ZiYrD3",
+      "position": {
+        "x": 1055.1563484677265,
+        "y": -1260.9810131199188
+      }
+    },
+    {
+      "name": "Variables - Video Encoding Customize NVENC ℹ️",
+      "sourceRepo": "Community",
+      "pluginName": "comment",
+      "version": "1.0.0",
+      "fpEnabled": true,
+      "id": "jbCsqTGiy",
+      "position": {
+        "x": 1161.522256590088,
+        "y": -1301.0907744586984
+      }
+    },
+    {
+      "name": "ℹ️ Used to re-order streams by the provided criteria.",
+      "sourceRepo": "Community",
+      "pluginName": "comment",
+      "version": "1.0.0",
+      "fpEnabled": true,
+      "id": "JDKkahsC_",
+      "position": {
+        "x": 659.1656637911804,
+        "y": -1252.0831872447702
+      }
+    },
+    {
+      "name": "Loading User Configurable Variables ℹ️",
+      "sourceRepo": "Community",
+      "pluginName": "comment",
+      "version": "1.0.0",
+      "fpEnabled": true,
+      "id": "kNtI_XJKP",
+      "position": {
+        "x": 351.15642887965646,
+        "y": -1320.569454905396
+      }
+    },
+    {
+      "name": "Variables - Reorder Streams ℹ️",
+      "sourceRepo": "Community",
+      "pluginName": "comment",
+      "version": "1.0.0",
+      "fpEnabled": true,
+      "id": "Rgv_qS5I1",
+      "position": {
+        "x": 752.2416258528026,
+        "y": -1298.111218701188
+      }
+    },
+    {
+      "name": "Input - Set Flow Variable fl_reorder_streams_type🎯",
+      "sourceRepo": "Community",
+      "pluginName": "setFlowVariable",
+      "version": "1.0.0",
+      "inputsDB": {
+        "variable": "fl_reorder_streams_type",
+        "value": "video,audio,subtitle"
+      },
+      "fpEnabled": true,
+      "id": "zY3hnRibY",
+      "position": {
+        "x": 750.625890315089,
+        "y": -779.7965233177173
+      }
+    },
+    {
+      "name": "Input - Set Flow Variable fl_reorder_streams_codec🎯",
+      "sourceRepo": "Community",
+      "pluginName": "setFlowVariable",
+      "version": "1.0.0",
+      "inputsDB": {
+        "variable": "fl_reorder_streams_codec",
+        "value": "truehd,dts,dca,pcm_s24le,pcm_s16le,flac,opus,eac3,ac3"
+      },
+      "fpEnabled": true,
+      "id": "-QJ_fm4Uu",
+      "position": {
+        "x": 750.5178920204631,
+        "y": -870.0448323366583
+      }
+    },
+    {
+      "name": "Input - Set Flow Variable fl_reorder_streams_lang🎯",
+      "sourceRepo": "Community",
+      "pluginName": "setFlowVariable",
+      "version": "1.0.0",
+      "inputsDB": {
+        "variable": "fl_reorder_streams_lang",
+        "value": "eng,en,ger,deu,de,zho,zh,chi,spa,es"
+      },
+      "fpEnabled": true,
+      "id": "VLjGzKP-n",
+      "position": {
+        "x": 750.7177664476999,
+        "y": -1048.1104788168575
+      }
+    },
+    {
+      "name": "Input - Set Flow Variable fl_reorder_streams_channels 🎯",
+      "sourceRepo": "Community",
+      "pluginName": "setFlowVariable",
+      "version": "1.0.0",
+      "inputsDB": {
+        "variable": "fl_reorder_streams_channels",
+        "value": "7.1,5.1,2,1"
+      },
+      "fpEnabled": true,
+      "id": "l7mPsczSU",
+      "position": {
+        "x": 750.3255412119738,
+        "y": -965.9333613278376
+      }
+    },
+    {
+      "name": "Input - Set Flow Variable fl_reorder_streams_order 🎯",
+      "sourceRepo": "Community",
+      "pluginName": "setFlowVariable",
+      "version": "1.0.0",
+      "inputsDB": {
+        "variable": "fl_reorder_streams_order",
+        "value": "codecs,channels,languages,streamTypes"
+      },
+      "fpEnabled": true,
+      "id": "HZMKeUC0S",
+      "position": {
+        "x": 751.7014234077964,
+        "y": -1150.7070431042112
+      }
+    },
+    {
+      "name": "ℹ️ Used to check if the file duration is too long, indicating an error with the encode.\n100.5 = 100.5%",
+      "sourceRepo": "Community",
+      "pluginName": "comment",
+      "version": "1.0.0",
+      "fpEnabled": true,
+      "id": "eXo53rilj",
+      "position": {
+        "x": 52.41102183425414,
+        "y": -897.4663374139735
+      }
+    },
+    {
+      "name": "ℹ️ Used to check if the final file size is too large.  We generally don't want the files to end up larger.  Failure here could indicate encoding error or settings.\n100 = 100% = same file size as original\n105 = 105% = 5% larger than original",
+      "sourceRepo": "Community",
+      "pluginName": "comment",
+      "version": "1.0.0",
+      "fpEnabled": true,
+      "id": "UWvkwUbL4",
+      "position": {
+        "x": 52.60945393456882,
+        "y": -1220.3084315488072
+      }
+    },
+    {
+      "name": "ℹ️ Used to check if the file duration is too short, indicating a possible error with the flow.  The file must be at least 99.5% as the original.\n\n99.5 = 99.5%",
+      "sourceRepo": "Community",
+      "pluginName": "comment",
+      "version": "1.0.0",
+      "fpEnabled": true,
+      "id": "Qs-649x3e",
+      "position": {
+        "x": 52.17899811106622,
+        "y": -1037.900896068551
+      }
+    },
+    {
+      "name": "File Input - Custom User Config set! ✅",
+      "sourceRepo": "Community",
+      "pluginName": "comment",
+      "version": "1.0.0",
+      "fpEnabled": true,
+      "id": "KIvOMF-YR",
+      "position": {
+        "x": 2627.2758776104365,
+        "y": -501.33275243773926
+      }
+    },
+    {
+      "name": "Input - Set Flow Variable fl_max_duration_limit 🎯",
+      "sourceRepo": "Community",
+      "pluginName": "setFlowVariable",
+      "version": "1.0.0",
+      "inputsDB": {
+        "variable": "fl_max_duration_limit",
+        "value": "100.5"
+      },
+      "fpEnabled": true,
+      "id": "ne96A38Oq",
+      "position": {
+        "x": 351.4833860907445,
+        "y": -773.1943185091492
+      }
+    },
+    {
+      "name": "Input - Set Flow Variable fl_min_duration_limit 🎯",
+      "sourceRepo": "Community",
+      "pluginName": "setFlowVariable",
+      "version": "1.0.0",
+      "inputsDB": {
+        "variable": "fl_min_duration_limit",
+        "value": "99.5"
+      },
+      "fpEnabled": true,
+      "id": "3sV69vJNq",
+      "position": {
+        "x": 351.4965651018699,
+        "y": -893.061837075493
+      }
+    },
+    {
+      "name": "ℹ️ Used to check if the file size is too large or too small. I use it to find out if there is an error with the encode.\n5 = 5%",
+      "sourceRepo": "Community",
+      "pluginName": "comment",
+      "version": "1.0.0",
+      "fpEnabled": true,
+      "id": "o0aNbXH7c",
+      "position": {
+        "x": 49.354022135763216,
+        "y": -1340.4691502928565
+      }
+    },
+    {
+      "name": "ℹ️ ℹ️ ℹ️ ℹ️ USER CONFIGURABLE SECTION ℹ️ ℹ️ ℹ️ ℹ️\n\nHere are variables that are used later in the flow, so we have one central location to manage them, and you don't have to search the entire flow.",
+      "sourceRepo": "Community",
+      "pluginName": "comment",
+      "version": "1.0.0",
+      "fpEnabled": true,
+      "id": "l1863lNOd",
+      "position": {
+        "x": 49.87839039429514,
+        "y": -1531.477911139162
+      }
+    },
+    {
+      "name": "Input - Set Flow Variable fl_max_size_limit 🎯",
+      "sourceRepo": "Community",
+      "pluginName": "setFlowVariable",
+      "version": "1.0.0",
+      "inputsDB": {
+        "variable": "fl_max_size_limit",
+        "value": "103"
+      },
+      "fpEnabled": true,
+      "id": "J7dgGQ2DP",
+      "position": {
+        "x": 351.0759683161043,
+        "y": -1027.2912417166372
+      }
+    },
+    {
+      "name": "ℹ️ Goal of this flow is to id and tag things for easier recall later on",
+      "sourceRepo": "Community",
+      "pluginName": "comment",
+      "version": "1.0.0",
+      "fpEnabled": true,
+      "id": "IuJ64Bs3g",
+      "position": {
+        "x": 420,
+        "y": -1776
+      }
+    },
+    {
+      "name": "ℹ️ We look for extensions that aren't processed well, or need extra processing.  Tagging them here helps recall later in the flow.",
+      "sourceRepo": "Community",
+      "pluginName": "comment",
+      "version": "1.0.0",
+      "fpEnabled": true,
+      "id": "AcOsg6NGg",
+      "position": {
+        "x": 383.1052156186771,
+        "y": 194.48607458363895
+      }
+    },
+    {
+      "name": "Sort & Tag - Sorted & Tagged Done! ✅",
+      "sourceRepo": "Community",
+      "pluginName": "comment",
+      "version": "1.0.0",
+      "fpEnabled": true,
+      "id": "At2ZiLHCX",
+      "position": {
+        "x": 530.4644634123953,
+        "y": 1205.7660453572903
+      }
+    },
+    {
+      "name": "Sort & Tag - File is not ts ℹ️",
+      "sourceRepo": "Community",
+      "pluginName": "comment",
+      "version": "1.0.0",
+      "fpEnabled": true,
+      "id": "cYqc7sNbD",
+      "position": {
+        "x": 881.7401981772964,
+        "y": 527.1612792326722
+      }
+    },
+    {
+      "name": "Sort & Tag - Set Flow Variable is_ts 🎯",
+      "sourceRepo": "Community",
+      "pluginName": "setFlowVariable",
+      "version": "1.0.0",
+      "inputsDB": {
+        "variable": "is_ts",
+        "value": "true"
+      },
+      "fpEnabled": true,
+      "id": "rOUu3_Yzz",
+      "position": {
+        "x": 722.1767259286543,
+        "y": 526.6267490918091
+      }
+    },
+    {
+      "name": "Sort & Tag - Start 🚀",
+      "sourceRepo": "Community",
+      "pluginName": "comment",
+      "version": "1.0.0",
+      "fpEnabled": true,
+      "id": "2kU0j98XT",
+      "position": {
+        "x": 554.5691572080907,
+        "y": 129.50651133758484
+      }
+    },
+    {
+      "name": "Sort & Tag - File is not avi ℹ️",
+      "sourceRepo": "Community",
+      "pluginName": "comment",
+      "version": "1.0.0",
+      "fpEnabled": true,
+      "id": "3FJrHRaQD",
+      "position": {
+        "x": 792.3228209270461,
+        "y": 361.1252830528393
+      }
+    },
+    {
+      "name": "Sort & Tag - Check if ts 🔍",
+      "sourceRepo": "Community",
+      "pluginName": "checkFileExtension",
+      "version": "1.0.0",
+      "inputsDB": {
+        "extensions": "ts"
+      },
+      "fpEnabled": true,
+      "id": "CJJf39rHE",
+      "position": {
+        "x": 793.2090474237875,
+        "y": 443.36955551747474
+      }
+    },
+    {
+      "name": "Input File - Start 📁",
+      "sourceRepo": "Community",
+      "pluginName": "inputFile",
+      "version": "1.0.0",
+      "inputsDB": {
+        "fileAccessChecks": "true"
+      },
+      "fpEnabled": true,
+      "id": "OO_HK73Ms",
+      "position": {
+        "x": 420,
+        "y": -1704
+      }
+    },
+    {
+      "name": "Input File - Fail Permissions or File Error 🚨🚨",
+      "sourceRepo": "Community",
+      "pluginName": "failFlow",
+      "version": "1.0.0",
+      "fpEnabled": true,
+      "id": "rsJ4Znt-F",
+      "position": {
+        "x": 600,
+        "y": -1704
+      }
+    },
+    {
+      "name": "File Input - File Found! ✅",
+      "sourceRepo": "Community",
+      "pluginName": "comment",
+      "version": "1.0.0",
+      "fpEnabled": true,
+      "id": "EOKWqH2pd",
+      "position": {
+        "x": 252,
+        "y": -1440
+      }
+    },
+    {
+      "name": "Sort & Tag - Check if avi 🔍",
+      "sourceRepo": "Community",
+      "pluginName": "checkFileExtension",
+      "version": "1.0.0",
+      "inputsDB": {
+        "extensions": "avi"
+      },
+      "fpEnabled": true,
+      "id": "GxxhjqFpX",
+      "position": {
+        "x": 655.8168041038375,
+        "y": 289.97278449903416
+      }
+    },
+    {
+      "name": "Sort & Tag - Set Flow Variable is_avi 🎯",
+      "sourceRepo": "Community",
+      "pluginName": "setFlowVariable",
+      "version": "1.0.0",
+      "inputsDB": {
+        "variable": "is_avi",
+        "value": "true"
+      },
+      "fpEnabled": true,
+      "id": "4_jWs5Ktm",
+      "position": {
+        "x": 629.878424805901,
+        "y": 364.4209751249272
+      }
+    },
+    {
+      "name": "Sort & Tag - Extensions that don't need tagging 🔍",
+      "sourceRepo": "Community",
+      "pluginName": "checkFileExtension",
+      "version": "1.0.0",
+      "inputsDB": {
+        "extensions": "mkv"
+      },
+      "fpEnabled": true,
+      "id": "QVy9g0ntp",
+      "position": {
+        "x": 553.5592434578249,
+        "y": 205.54818526041572
+      }
+    },
+    {
+      "name": "Sort & Tag - Go To Flow 2 Prep & Clean ➡️",
+      "sourceRepo": "Community",
+      "pluginName": "goToFlow",
+      "version": "2.0.0",
+      "inputsDB": {
+        "flowId": "6FNPwZs6M",
+        "pluginId": "d8balkJHB"
+      },
+      "fpEnabled": true,
+      "id": "kp1rLu37S",
+      "position": {
+        "x": 531.641844025337,
+        "y": 1301.6991158407577
+      }
+    },
+    {
+      "name": "Input - Set Flow Variable fl_min_size_limit🎯",
+      "sourceRepo": "Community",
+      "pluginName": "setFlowVariable",
+      "version": "1.0.0",
+      "inputsDB": {
+        "variable": "fl_min_size_limit",
+        "value": "3"
+      },
+      "fpEnabled": true,
+      "id": "c4dzBz_bo",
+      "position": {
+        "x": 351.20016933454576,
+        "y": -1206.1310272983274
+      }
+    },
+    {
+      "name": "Sort & Tag - Check HDR Video 🔍",
+      "sourceRepo": "Community",
+      "pluginName": "checkHdr",
+      "version": "1.0.0",
+      "fpEnabled": true,
+      "id": "OXKlLy2rZ",
+      "position": {
+        "x": 934.319947329186,
+        "y": 611.0565470167764
+      }
+    },
+    {
+      "name": "Check Video Resolution",
+      "sourceRepo": "Community",
+      "pluginName": "checkVideoResolution",
+      "version": "1.0.0",
+      "fpEnabled": true,
+      "id": "4k6WOJ84A",
+      "position": {
+        "x": 528.3690884598263,
+        "y": 944.8548812068028
+      }
+    },
+    {
+      "name": "Input File - JS Check Processing Marker 🧮",
+      "sourceRepo": "Community",
+      "pluginName": "customFunction",
+      "version": "1.0.0",
+      "inputsDB": {
+        "code": "/*\n * Input File - JS Check Processing Marker 🧮\n * Tdarr customFunction. 1 = normal input chain; 2 = terminal processed/skip;\n * 3 = failFlow (unknown marker, missing tool, or read error).\n * Place immediately after Input File - Start, before variable/codec routing.\n*/\n\nmodule.exports = async (args) => {\n  const path = require('path');\n  const exec = require('util').promisify(require('child_process').execFile);\n  const KEY = 'TDARR_PROCESSING_POLICY', VALUE = 'movies-v1';\n  args.variables = args.variables || {};\n  const u = args.variables.user = args.variables.user || {};\n  const lib = (args.userVariables || {}).library || {};\n  const result = n => ({ outputFileObj: args.inputFileObj, outputNumber: n, variables: args.variables });\n  const run = async (binary, argv) => {\n    try { return (await exec(binary, argv, { timeout: 120000, maxBuffer: 16 * 1024 * 1024 })).stdout; }\n    catch (e) { throw new Error(`${path.basename(binary)} failed (${e.code || 'timeout'})`); }\n  };\n  try {\n    const file = String((args.inputFileObj || {})._id || '');\n    if (!file.startsWith('/sanitized/tdarr/media/movies/')) return result(1);\n    if (path.normalize(file) !== file) throw new Error('Unexpected movie path');\n    // Read the file directly; do not trust a cached Tdarr scan.\n    const data = JSON.parse(await run(String(lib.tdarr_ffprobe_path || 'ffprobe'), ['-v', 'error', '-show_format', '-of', 'json', file]));\n    const found = Object.entries((data.format || {}).tags || {}).filter(([k]) => k.toUpperCase() === KEY);\n    if (found.length) {\n      if (found.length !== 1 || found[0][1] !== VALUE) throw new Error('Unknown processing policy; inspect before reprocessing');\n      u.tdarr_processing_policy = VALUE;\n      args.jobLog(`[Processing marker] ${VALUE}: already processed; skipping encoding. This does not certify Radarr import status.`);\n      return result(2);\n    }\n    if (String(lib.test_mode).toLowerCase() !== 'true' && String(lib.radarr_import_enabled).toLowerCase() === 'true') {\n      await run(String(lib.tdarr_mkvextract_path || 'mkvextract'), ['--version']);\n      await run(String(lib.tdarr_mkvpropedit_path || 'mkvpropedit'), ['--version']);\n    }\n    args.jobLog('[Processing marker] Unmarked movie; continuing normal flow.');\n    return result(1);\n  } catch (e) {\n    u.tdarr_marker_error = String(e.message || e);\n    args.jobLog(`[Processing marker] STOP: ${u.tdarr_marker_error}`);\n    return result(3);\n  }\n};"
+      },
+      "fpEnabled": true,
+      "id": "MUG7XwH6W",
+      "position": {
+        "x": 288,
+        "y": -1584
+      }
+    },
+    {
+      "name": "Input File - Already processed — skip encoding ⚠️",
+      "sourceRepo": "Community",
+      "pluginName": "comment",
+      "version": "1.0.0",
+      "fpEnabled": true,
+      "id": "qf-F-NGXj",
+      "position": {
+        "x": 456,
+        "y": -1428
+      }
+    },
+    {
+      "name": "Input File - Cannot read metadata or MKVToolNix not installed🚨🚨",
+      "sourceRepo": "Community",
+      "pluginName": "failFlow",
+      "version": "1.0.0",
+      "fpEnabled": true,
+      "id": "u0vVA-NjE",
+      "position": {
+        "x": 468,
+        "y": -1548
+      }
+    },
+    {
+      "name": "Input File - Import recovery guard and skip records 🧮",
+      "sourceRepo": "Community",
+      "pluginName": "customFunction",
+      "version": "1.0.0",
+      "inputsDB": {
+        "code": "/*\n * Input File - Import recovery guard and skip records 🧮\n*/\n\nmodule.exports = async (args) => {\n  const fs = require('fs').promises;\n  const path = require('path').posix;\n  const crypto = require('crypto');\n  args.variables = args.variables || {};\n  const u = args.variables.user = args.variables.user || {};\n  const lib = (args.userVariables || {}).library || {};\n  const enabled = String(lib.skip_record_enabled).toLowerCase() === 'true' && String(lib.test_mode).toLowerCase() !== 'true';\n  const root = '/sanitized/tdarr/media/transcoded/movies/.tdarr-skip-records';\n  const state = '/sanitized/tdarr/media/transcoded/movies/.tdarr-import-state';\n  const policy = 'skip-record-v1';\n  const check = (ok, text) => { if (!ok) throw new Error(text); };\n  const inside = (base, p) => typeof p === 'string' && p.startsWith(base + '/') && path.normalize(p) === p;\n  const identity = s => [s.dev, s.ino, s.size, s.mtimeMs, s.ctimeMs].join(':');\n  const keyFor = source => crypto.createHash('sha256').update(source).digest('hex');\n  const result = (n, file = args.inputFileObj) => ({ outputFileObj: file, outputNumber: n, variables: args.variables });\n  async function readJSON(p) {\n    try {\n      const s = await fs.lstat(p);\n      check(s.isFile() && !s.isSymbolicLink() && s.size < 2 * 1024 * 1024, 'Invalid record: ' + p);\n      return JSON.parse(await fs.readFile(p, 'utf8'));\n    } catch (e) { if (e.code === 'ENOENT') return null; throw e; }\n  }\n  async function regular(p, base) {\n    check(inside(base, p), 'Path outside expected directory: ' + p);\n    const s = await fs.lstat(p);\n    check(s.isFile() && !s.isSymbolicLink() && s.size > 0, 'Expected nonempty regular file: ' + p);\n    check(await fs.realpath(p) === p, 'Symlinked path refused: ' + p);\n    return s;\n  }\n  async function importGuard(source) {\n    let names;\n    try { names = await fs.readdir(state); } catch (e) { if (e.code === 'ENOENT') return; throw e; }\n    for (const name of names.filter(n => /^\\d+\\.json$/.test(n))) {\n      const j = await readJSON(path.join(state, name));\n      if (!j) continue;\n      check(typeof j.source === 'string', 'Malformed import journal: ' + name);\n      if (path.dirname(j.source) !== path.dirname(source) && j.destination !== source) continue;\n      check(j.version === 1 && j.phase === 'finished' && j.cleanup?.completedAt,\n        'Import recovery/cleanup pending: ' + name + '; resume that job before a full rerun');\n    }\n  }\n  async function saveJSON(p, data) {\n    await fs.mkdir(root, { recursive: true });\n    check(await fs.realpath(root) === root, 'Symlinked record directory refused');\n    const temp = p + '.' + crypto.randomBytes(8).toString('hex') + '.tmp';\n    const h = await fs.open(temp, 'wx', 0o600);\n    try { await h.writeFile(JSON.stringify(data, null, 2) + '\\n'); await h.sync(); }\n    finally { await h.close(); }\n    await fs.rename(temp, p);\n  }\n  const source = String((args.inputFileObj || {})._id || '');\n  if (!inside('/sanitized/tdarr/media/movies', source) || String(lib.test_mode).toLowerCase() === 'true') return result(1);\n  try {\n    await importGuard(source);\n    if (!enabled) return result(1);\n    const current = await regular(source, '/sanitized/tdarr/media/movies');\n    const p = path.join(root, keyFor(source) + '.json');\n    const r = await readJSON(p);\n    if (r) {\n      check(r.version === 1 && r.policy === policy && r.source === source, 'Unknown skip record: ' + p);\n      check(r.status === 'skipped', 'Skip cleanup needs attention: ' + p);\n      if (r.sourceIdentity === identity(current)) {\n        u.skip_record_status = 'previously_skipped';\n        args.jobLog('[Skip record] Previously skipped: ' + r.reasons.join(', ') + '. Record: ' + p);\n        return result(2);\n      }\n      args.jobLog('[Skip record] Source changed; allowing a new attempt. Previous record retained until outcome.');\n    }\n    u.skip_record_context = { version: 1, source, policy };\n    return result(1);\n  } catch (e) {\n    args.jobLog('[Skip record] STOP: ' + e.message);\n    u.skip_record_error = String(e.message);\n    return result(3);\n  }\n\n};"
+      },
+      "fpEnabled": true,
+      "id": "skipInput1",
+      "position": {
+        "x": 420,
+        "y": -1668
+      }
+    },
+    {
+      "name": "Input - Previously skipped; original retained",
+      "sourceRepo": "Community",
+      "pluginName": "comment",
+      "version": "1.0.0",
+      "inputsDB": {},
+      "fpEnabled": true,
+      "id": "skipInputEnd",
+      "position": {
+        "x": 792,
+        "y": -1584
+      }
+    },
+    {
+      "name": "Input - Recovery or skip record needs attention",
+      "sourceRepo": "Community",
+      "pluginName": "failFlow",
+      "version": "1.0.0",
+      "inputsDB": {},
+      "fpEnabled": true,
+      "id": "skipInputErr",
+      "position": {
+        "x": 636,
+        "y": -1584
+      }
+    }
+  ],
+  "flowEdges": [
+    {
+      "source": "OO_HK73Ms",
+      "sourceHandle": "err1",
+      "target": "rsJ4Znt-F",
+      "targetHandle": null,
+      "id": "_uFTcO9cF"
+    },
+    {
+      "source": "GxxhjqFpX",
+      "sourceHandle": "2",
+      "target": "3FJrHRaQD",
+      "targetHandle": null,
+      "id": "0jKy6XHJ8"
+    },
+    {
+      "source": "3FJrHRaQD",
+      "sourceHandle": "1",
+      "target": "CJJf39rHE",
+      "targetHandle": null,
+      "id": "S96pRzPrs"
+    },
+    {
+      "source": "GxxhjqFpX",
+      "sourceHandle": "1",
+      "target": "4_jWs5Ktm",
+      "targetHandle": null,
+      "id": "OscQs0RNG"
+    },
+    {
+      "source": "CJJf39rHE",
+      "sourceHandle": "1",
+      "target": "rOUu3_Yzz",
+      "targetHandle": null,
+      "id": "XEcmV7m_c"
+    },
+    {
+      "source": "CJJf39rHE",
+      "sourceHandle": "2",
+      "target": "cYqc7sNbD",
+      "targetHandle": null,
+      "id": "ks72hpviB"
+    },
+    {
+      "source": "2kU0j98XT",
+      "sourceHandle": "1",
+      "target": "QVy9g0ntp",
+      "targetHandle": null,
+      "id": "-Fg60KVtk"
+    },
+    {
+      "source": "QVy9g0ntp",
+      "sourceHandle": "2",
+      "target": "GxxhjqFpX",
+      "targetHandle": null,
+      "id": "MMu9RuKxk"
+    },
+    {
+      "source": "At2ZiLHCX",
+      "sourceHandle": "1",
+      "target": "kp1rLu37S",
+      "targetHandle": null,
+      "id": "rcJrtzAjx"
+    },
+    {
+      "source": "c4dzBz_bo",
+      "sourceHandle": "1",
+      "target": "J7dgGQ2DP",
+      "targetHandle": null,
+      "id": "yRKfU3ulq"
+    },
+    {
+      "source": "J7dgGQ2DP",
+      "sourceHandle": "1",
+      "target": "3sV69vJNq",
+      "targetHandle": null,
+      "id": "SLe1IETb9"
+    },
+    {
+      "source": "3sV69vJNq",
+      "sourceHandle": "1",
+      "target": "ne96A38Oq",
+      "targetHandle": null,
+      "id": "3gdp9-aym"
+    },
+    {
+      "source": "KIvOMF-YR",
+      "sourceHandle": "1",
+      "target": "2kU0j98XT",
+      "targetHandle": null,
+      "id": "xu-xeYjjC"
+    },
+    {
+      "source": "l1863lNOd",
+      "sourceHandle": "1",
+      "target": "o0aNbXH7c",
+      "targetHandle": null,
+      "id": "dQZ8IHxQV"
+    },
+    {
+      "source": "o0aNbXH7c",
+      "sourceHandle": "1",
+      "target": "c4dzBz_bo",
+      "targetHandle": null,
+      "id": "kBK-heN_D"
+    },
+    {
+      "source": "UWvkwUbL4",
+      "sourceHandle": "1",
+      "target": "J7dgGQ2DP",
+      "targetHandle": null,
+      "id": "2eQr2qB4Z"
+    },
+    {
+      "source": "Qs-649x3e",
+      "sourceHandle": "1",
+      "target": "3sV69vJNq",
+      "targetHandle": null,
+      "id": "bNR2JJ1NX"
+    },
+    {
+      "source": "eXo53rilj",
+      "sourceHandle": "1",
+      "target": "ne96A38Oq",
+      "targetHandle": null,
+      "id": "DU7BX35rU"
+    },
+    {
+      "source": "EOKWqH2pd",
+      "sourceHandle": "1",
+      "target": "kNtI_XJKP",
+      "targetHandle": null,
+      "id": "GiZkHo4Sm"
+    },
+    {
+      "source": "kNtI_XJKP",
+      "sourceHandle": "1",
+      "target": "c4dzBz_bo",
+      "targetHandle": null,
+      "id": "Wd14tIzO2"
+    },
+    {
+      "source": "Rgv_qS5I1",
+      "sourceHandle": "1",
+      "target": "HZMKeUC0S",
+      "targetHandle": null,
+      "id": "CK_yz8xBP"
+    },
+    {
+      "source": "HZMKeUC0S",
+      "sourceHandle": "1",
+      "target": "VLjGzKP-n",
+      "targetHandle": null,
+      "id": "1pJrzisOh"
+    },
+    {
+      "source": "VLjGzKP-n",
+      "sourceHandle": "1",
+      "target": "l7mPsczSU",
+      "targetHandle": null,
+      "id": "05DzEVJDQ"
+    },
+    {
+      "source": "l7mPsczSU",
+      "sourceHandle": "1",
+      "target": "-QJ_fm4Uu",
+      "targetHandle": null,
+      "id": "kBt2oEo2u"
+    },
+    {
+      "source": "-QJ_fm4Uu",
+      "sourceHandle": "1",
+      "target": "zY3hnRibY",
+      "targetHandle": null,
+      "id": "e5W1o99kH"
+    },
+    {
+      "source": "zY3hnRibY",
+      "sourceHandle": "1",
+      "target": "jbCsqTGiy",
+      "targetHandle": null,
+      "id": "NiQEr8CZD"
+    },
+    {
+      "source": "VL1ZiYrD3",
+      "sourceHandle": "1",
+      "target": "2hKuMEpT1",
+      "targetHandle": null,
+      "id": "6oBO7PmBO"
+    },
+    {
+      "source": "jbCsqTGiy",
+      "sourceHandle": "1",
+      "target": "2hKuMEpT1",
+      "targetHandle": null,
+      "id": "qhXan8gvW"
+    },
+    {
+      "source": "2hKuMEpT1",
+      "sourceHandle": "1",
+      "target": "tQT-xnl9o",
+      "targetHandle": null,
+      "id": "vERLDVqQ_"
+    },
+    {
+      "source": "y0M5XrBWr",
+      "sourceHandle": "1",
+      "target": "tQT-xnl9o",
+      "targetHandle": null,
+      "id": "kPgWVbDOu"
+    },
+    {
+      "source": "tQT-xnl9o",
+      "sourceHandle": "1",
+      "target": "SGW3kM8y2",
+      "targetHandle": null,
+      "id": "22ACA6M2I"
+    },
+    {
+      "source": "_bgbyE6TA",
+      "sourceHandle": "1",
+      "target": "SGW3kM8y2",
+      "targetHandle": null,
+      "id": "OcL7Igb7_"
+    },
+    {
+      "source": "SGW3kM8y2",
+      "sourceHandle": "1",
+      "target": "keUbLeDbW",
+      "targetHandle": null,
+      "id": "xceEsBO-X"
+    },
+    {
+      "source": "keUbLeDbW",
+      "sourceHandle": "1",
+      "target": "tm4a907sb",
+      "targetHandle": null,
+      "id": "ilKYJbJ7I"
+    },
+    {
+      "source": "80rjksgQ0",
+      "sourceHandle": "1",
+      "target": "tm4a907sb",
+      "targetHandle": null,
+      "id": "LWlHLOTnb"
+    },
+    {
+      "source": "tm4a907sb",
+      "sourceHandle": "1",
+      "target": "8yoAmALSV",
+      "targetHandle": null,
+      "id": "N11Pb0gGj"
+    },
+    {
+      "source": "NChZbnXOV",
+      "sourceHandle": "1",
+      "target": "8yoAmALSV",
+      "targetHandle": null,
+      "id": "khvyr6CK_"
+    },
+    {
+      "source": "JDKkahsC_",
+      "sourceHandle": "1",
+      "target": "HZMKeUC0S",
+      "targetHandle": null,
+      "id": "E9xMCgA7p"
+    },
+    {
+      "source": "cYqc7sNbD",
+      "sourceHandle": "1",
+      "target": "OXKlLy2rZ",
+      "targetHandle": null,
+      "id": "PnyqoO3gb"
+    },
+    {
+      "source": "OXKlLy2rZ",
+      "sourceHandle": "2",
+      "target": "9SRtFxz_G",
+      "targetHandle": null,
+      "id": "ClgeoM5G1"
+    },
+    {
+      "source": "OXKlLy2rZ",
+      "sourceHandle": "1",
+      "target": "YF0BETBk-",
+      "targetHandle": null,
+      "id": "pQtKV6EnO"
+    },
+    {
+      "source": "8yoAmALSV",
+      "sourceHandle": "1",
+      "target": "9HN03eu7I",
+      "targetHandle": null,
+      "id": "CjSivzS1s"
+    },
+    {
+      "source": "9HN03eu7I",
+      "sourceHandle": "1",
+      "target": "KtEhs8mRz",
+      "targetHandle": null,
+      "id": "vL9exEhGb"
+    },
+    {
+      "source": "KtEhs8mRz",
+      "sourceHandle": "1",
+      "target": "CfQ5R76K8",
+      "targetHandle": null,
+      "id": "xNLvOeLKr"
+    },
+    {
+      "source": "YnBm6uVAD",
+      "sourceHandle": "1",
+      "target": "CfQ5R76K8",
+      "targetHandle": null,
+      "id": "kGu5wmeRa"
+    },
+    {
+      "source": "8JScSknhL",
+      "sourceHandle": "1",
+      "target": "KtEhs8mRz",
+      "targetHandle": null,
+      "id": "vktngEkNt"
+    },
+    {
+      "source": "QVy9g0ntp",
+      "sourceHandle": "1",
+      "target": "gidO9thTZ",
+      "targetHandle": null,
+      "id": "g1515FAdT"
+    },
+    {
+      "source": "4_jWs5Ktm",
+      "sourceHandle": "1",
+      "target": "gidO9thTZ",
+      "targetHandle": null,
+      "id": "meexRgia-"
+    },
+    {
+      "source": "rOUu3_Yzz",
+      "sourceHandle": "1",
+      "target": "gidO9thTZ",
+      "targetHandle": null,
+      "id": "a5E_nFr3q"
+    },
+    {
+      "source": "YF0BETBk-",
+      "sourceHandle": "1",
+      "target": "gidO9thTZ",
+      "targetHandle": null,
+      "id": "4EnptDA-N"
+    },
+    {
+      "source": "9SRtFxz_G",
+      "sourceHandle": "1",
+      "target": "gidO9thTZ",
+      "targetHandle": null,
+      "id": "tpnn4RKV1"
+    },
+    {
+      "source": "gidO9thTZ",
+      "sourceHandle": "1",
+      "target": "4k6WOJ84A",
+      "targetHandle": null,
+      "id": "6JHwjJhyG"
+    },
+    {
+      "source": "4k6WOJ84A",
+      "sourceHandle": "1",
+      "target": "eZlcFyas1",
+      "targetHandle": null,
+      "id": "VyovZoS9w"
+    },
+    {
+      "source": "4k6WOJ84A",
+      "sourceHandle": "2",
+      "target": "TvXXyca5m",
+      "targetHandle": null,
+      "id": "W07E8nxVz"
+    },
+    {
+      "source": "4k6WOJ84A",
+      "sourceHandle": "3",
+      "target": "VGXapbft5",
+      "targetHandle": null,
+      "id": "4i1jSfBe7"
+    },
+    {
+      "source": "4k6WOJ84A",
+      "sourceHandle": "4",
+      "target": "0mDiymjG6",
+      "targetHandle": null,
+      "id": "b3cMv3TA4"
+    },
+    {
+      "source": "4k6WOJ84A",
+      "sourceHandle": "5",
+      "target": "vZeLbiTu7",
+      "targetHandle": null,
+      "id": "UuOQ4A2rY"
+    },
+    {
+      "source": "4k6WOJ84A",
+      "sourceHandle": "6",
+      "target": "vOLxp6jqn",
+      "targetHandle": null,
+      "id": "lew90C4y2"
+    },
+    {
+      "source": "4k6WOJ84A",
+      "sourceHandle": "7",
+      "target": "vOLxp6jqn",
+      "targetHandle": null,
+      "id": "R8Af7pt2i"
+    },
+    {
+      "source": "4k6WOJ84A",
+      "sourceHandle": "8",
+      "target": "BJc8ojEjU",
+      "targetHandle": null,
+      "id": "y3dFwHSPb"
+    },
+    {
+      "source": "4k6WOJ84A",
+      "sourceHandle": "9",
+      "target": "BJc8ojEjU",
+      "targetHandle": null,
+      "id": "3jDJS2Gr5"
+    },
+    {
+      "source": "eZlcFyas1",
+      "sourceHandle": "1",
+      "target": "At2ZiLHCX",
+      "targetHandle": null,
+      "id": "27_vO7xDZ"
+    },
+    {
+      "source": "TvXXyca5m",
+      "sourceHandle": "1",
+      "target": "At2ZiLHCX",
+      "targetHandle": null,
+      "id": "Z9qcBeuu-"
+    },
+    {
+      "source": "VGXapbft5",
+      "sourceHandle": "1",
+      "target": "At2ZiLHCX",
+      "targetHandle": null,
+      "id": "aX7XXIRNg"
+    },
+    {
+      "source": "0mDiymjG6",
+      "sourceHandle": "1",
+      "target": "At2ZiLHCX",
+      "targetHandle": null,
+      "id": "GCWY30t2p"
+    },
+    {
+      "source": "vZeLbiTu7",
+      "sourceHandle": "1",
+      "target": "At2ZiLHCX",
+      "targetHandle": null,
+      "id": "1LIHYojrp"
+    },
+    {
+      "source": "vOLxp6jqn",
+      "sourceHandle": "1",
+      "target": "At2ZiLHCX",
+      "targetHandle": null,
+      "id": "fU-W4eD3-"
+    },
+    {
+      "source": "BJc8ojEjU",
+      "sourceHandle": "1",
+      "target": "At2ZiLHCX",
+      "targetHandle": null,
+      "id": "Va3bTv7dF"
+    },
+    {
+      "source": "ne96A38Oq",
+      "sourceHandle": "1",
+      "target": "kIngctdNa",
+      "targetHandle": null,
+      "id": "8szL1cSky"
+    },
+    {
+      "source": "FacWVu3PY",
+      "sourceHandle": "1",
+      "target": "kIngctdNa",
+      "targetHandle": null,
+      "id": "J9RsVEPB0"
+    },
+    {
+      "source": "EJ7ugSUhO",
+      "sourceHandle": "1",
+      "target": "xg0Zl7npQ",
+      "targetHandle": null,
+      "id": "SHw68JDi0"
+    },
+    {
+      "source": "kIngctdNa",
+      "sourceHandle": "1",
+      "target": "xg0Zl7npQ",
+      "targetHandle": null,
+      "id": "HF6Jk6POg"
+    },
+    {
+      "source": "bslv19W8q",
+      "sourceHandle": "1",
+      "target": "5o_ZX8OYi",
+      "targetHandle": null,
+      "id": "svG1ksN3d"
+    },
+    {
+      "source": "xg0Zl7npQ",
+      "sourceHandle": "1",
+      "target": "5o_ZX8OYi",
+      "targetHandle": null,
+      "id": "WHUlmEyRT"
+    },
+    {
+      "source": "5o_ZX8OYi",
+      "sourceHandle": "1",
+      "target": "XkbKW5wlt",
+      "targetHandle": null,
+      "id": "PEdFq2lRj"
+    },
+    {
+      "source": "K8trD9DCB",
+      "sourceHandle": "1",
+      "target": "XkbKW5wlt",
+      "targetHandle": null,
+      "id": "tEdxTrMmw"
+    },
+    {
+      "source": "XkbKW5wlt",
+      "sourceHandle": "1",
+      "target": "Rgv_qS5I1",
+      "targetHandle": null,
+      "id": "BRKeLcsM9"
+    },
+    {
+      "source": "XDF-ZFaI8",
+      "sourceHandle": "1",
+      "target": "Kirdl5bVZ",
+      "targetHandle": null,
+      "id": "pzo-HaiM5"
+    },
+    {
+      "source": "CtlVjs1RR",
+      "sourceHandle": "1",
+      "target": "XDF-ZFaI8",
+      "targetHandle": null,
+      "id": "fJrNNV-gI"
+    },
+    {
+      "source": "7E_h7dYmn",
+      "sourceHandle": "1",
+      "target": "XDF-ZFaI8",
+      "targetHandle": null,
+      "id": "1oqB0fRFZ"
+    },
+    {
+      "source": "c8MqCQSzP",
+      "sourceHandle": "1",
+      "target": "APub8Swts",
+      "targetHandle": null,
+      "id": "SRxVbL1qQ"
+    },
+    {
+      "source": "Kirdl5bVZ",
+      "sourceHandle": "1",
+      "target": "c8MqCQSzP",
+      "targetHandle": null,
+      "id": "t4b86ztU-"
+    },
+    {
+      "source": "Horxr9wo9",
+      "sourceHandle": "1",
+      "target": "Kirdl5bVZ",
+      "targetHandle": null,
+      "id": "1i-z-Ok9W"
+    },
+    {
+      "source": "APub8Swts",
+      "sourceHandle": "1",
+      "target": "-KmecX3NJ",
+      "targetHandle": null,
+      "id": "y1Mo6k8rJ"
+    },
+    {
+      "source": "HbjH2WF30",
+      "sourceHandle": "1",
+      "target": "-KmecX3NJ",
+      "targetHandle": null,
+      "id": "4MXXeWQEq"
+    },
+    {
+      "source": "4rPvbA-Ys",
+      "sourceHandle": "1",
+      "target": "APub8Swts",
+      "targetHandle": null,
+      "id": "u5dbhRbTK"
+    },
+    {
+      "source": "-KmecX3NJ",
+      "sourceHandle": "1",
+      "target": "KIvOMF-YR",
+      "targetHandle": null,
+      "id": "LTSbSkNcb"
+    },
+    {
+      "source": "CfQ5R76K8",
+      "sourceHandle": "1",
+      "target": "CtlVjs1RR",
+      "targetHandle": null,
+      "id": "yTP9k4lbW"
+    },
+    {
+      "source": "OO_HK73Ms",
+      "sourceHandle": "1",
+      "target": "skipInput1",
+      "targetHandle": null,
+      "id": "Niw6JWbrx"
+    },
+    {
+      "source": "MUG7XwH6W",
+      "sourceHandle": "1",
+      "target": "EOKWqH2pd",
+      "targetHandle": null,
+      "id": "rQqUGmNHn"
+    },
+    {
+      "source": "MUG7XwH6W",
+      "sourceHandle": "2",
+      "target": "qf-F-NGXj",
+      "targetHandle": null,
+      "id": "fLufpDK4K"
+    },
+    {
+      "source": "MUG7XwH6W",
+      "sourceHandle": "3",
+      "target": "u0vVA-NjE",
+      "targetHandle": null,
+      "id": "x8UrOxpMc"
+    },
+    {
+      "source": "MUG7XwH6W",
+      "sourceHandle": "err1",
+      "target": "u0vVA-NjE",
+      "targetHandle": null,
+      "id": "o4m_26Y0w"
+    },
+    {
+      "id": "skip-skipInput1-1",
+      "source": "skipInput1",
+      "sourceHandle": "1",
+      "target": "MUG7XwH6W",
+      "targetHandle": null
+    },
+    {
+      "id": "skip-skipInput1-2",
+      "source": "skipInput1",
+      "sourceHandle": "2",
+      "target": "skipInputEnd",
+      "targetHandle": null
+    },
+    {
+      "id": "skip-skipInput1-3",
+      "source": "skipInput1",
+      "sourceHandle": "3",
+      "target": "skipInputErr",
+      "targetHandle": null
+    },
+    {
+      "id": "skip-skipInput1-err1",
+      "source": "skipInput1",
+      "sourceHandle": "err1",
+      "target": "skipInputErr",
+      "targetHandle": null
+    }
+  ],
+  "isUiLocked": false
+}

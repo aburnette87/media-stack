@@ -1,0 +1,571 @@
+{
+  "_id": "Gq4Nkyf3F",
+  "name": "3 - Audio",
+  "priority": 2,
+  "flowPlugins": [
+    {
+      "name": "ℹ️ We Check for Library Variable to see if you want to clean audio or not",
+      "sourceRepo": "Community",
+      "pluginName": "comment",
+      "version": "1.0.0",
+      "fpEnabled": true,
+      "id": "FE2h_IOxe",
+      "position": {
+        "x": 396,
+        "y": -360
+      }
+    },
+    {
+      "name": "Audio - Clean - Check var do_audio_clean 🔍",
+      "sourceRepo": "Community",
+      "pluginName": "checkFlowVariable",
+      "version": "1.0.0",
+      "inputsDB": {
+        "variable": "{{{args.userVariables.library.do_audio_clean}}}",
+        "value": "true"
+      },
+      "fpEnabled": true,
+      "id": "K02RcF2UK",
+      "position": {
+        "x": 564,
+        "y": -252
+      }
+    },
+    {
+      "name": "Audio - Go to Flow - 4 Video ➡️",
+      "sourceRepo": "Community",
+      "pluginName": "goToFlow",
+      "version": "2.0.0",
+      "inputsDB": {
+        "flowId": "px3PqFxVL",
+        "pluginId": "2OlpiKQ6y"
+      },
+      "fpEnabled": true,
+      "id": "Ndw7h1SEI",
+      "position": {
+        "x": 180,
+        "y": 564
+      }
+    },
+    {
+      "name": "Audio - Start 🚀",
+      "sourceRepo": "Community",
+      "pluginName": "comment",
+      "version": "1.0.0",
+      "fpEnabled": true,
+      "id": "jG9agfHPW",
+      "position": {
+        "x": 564,
+        "y": -156
+      }
+    },
+    {
+      "name": "Audio - Encode - Execute Audio Encode ⏳",
+      "sourceRepo": "Community",
+      "pluginName": "ffmpegCommandExecute",
+      "version": "1.0.0",
+      "fpEnabled": true,
+      "id": "06NkCtYpa",
+      "position": {
+        "x": 180,
+        "y": 408
+      }
+    },
+    {
+      "name": "Audio - Apply planned review flag 🎯",
+      "sourceRepo": "Community",
+      "pluginName": "setFlowVariable",
+      "version": "1.0.0",
+      "inputsDB": {
+        "variable": "audio_review",
+        "value": "{{{args.variables.user.audio_plan.audioReview}}}"
+      },
+      "fpEnabled": true,
+      "id": "IgDBEt27L",
+      "position": {
+        "x": 180,
+        "y": 516
+      }
+    },
+    {
+      "name": "Audio - JS Identify original language 🧮",
+      "sourceRepo": "Community",
+      "pluginName": "customFunction",
+      "version": "1.0.0",
+      "inputsDB": {
+        "code": "/*\n * Audio - JS Identify original language 🧮\n * Tdarr Custom JS Function 1.0.0 — audio inventory, version 1.\n *\n * Output 1: inventory ready for the future planner.\n * Output 2: inventory recorded, but language/stream review is needed.\n * Configuration errors throw and should connect to failFlow.\n *\n * No files, stream metadata, FFmpeg commands, or audio_review are modified.\n * Original language: read-only Radarr/Sonarr lookup, exact original file match.\n * Requires the selected application API key in the worker environment.\n*/\n\nmodule.exports = async (args) => {\n  const CONFIG = {\n    applications: [\n      { provider: 'radarr', url: 'http://manager-1.invalid/radarr/', source: '/sanitized/tdarr/media/movies/', target: '/sanitized/manager/movies/', key: 'RADARR_API_KEY' },\n      { provider: 'sonarr', url: 'http://manager-2.invalid/sonarr/', source: '/sanitized/tdarr/media/tv/', target: '/sanitized/manager/tv/', key: 'SONARR_API_KEY' },\n      { provider: 'sonarr-anime', url: 'http://manager-3.invalid/sonarr-anime/', source: '/sanitized/tdarr/media/anime/', target: '/sanitized/manager/anime/', key: 'SONARR_ANIME_API_KEY' },\n    ],\n    overrideFile: '', // Only needed for explicit track-language overrides.\n    trackLanguageOverrides: [],\n  };\n\n  const own = (o, k) =>\n    Object.prototype.hasOwnProperty.call(o, k);\n\n  const text = (v) =>\n    v == null ? '' : String(v).trim();\n\n  const log = (v) =>\n    typeof args.jobLog === 'function'\n      ? args.jobLog(v)\n      : console.log(v);\n\n  const current = args.inputFileObj;\n\n  const streams =\n    current &&\n    current.ffProbeData &&\n    current.ffProbeData.streams;\n\n  if (!Array.isArray(streams) || !streams.length) {\n    throw new Error(\n      'Audio inventory: current file has no ffProbeData.streams.'\n    );\n  }\n\n  const currentFile = text(current._id);\n\n  const sourceFile =\n    text(\n      args.originalLibraryFile &&\n      args.originalLibraryFile._id\n    ) || currentFile;\n\n  const issues = [];\n  const warnings = [];\n\n  const aliases = Object.create(null);\n\n  // Deliberately explicit:\n  // unfamiliar tags require review, not a guessed mapping.\n  [\n    ['ara', 'ar', 'arabic'],\n    ['ben', 'bn'],\n    ['bul', 'bg'],\n    ['cat', 'ca'],\n    ['ces', 'cs', 'cze', 'czech'],\n    ['cmn', 'mandarin'],\n    ['dan', 'da', 'danish'],\n    ['deu', 'de', 'ger', 'german'],\n    ['ell', 'el', 'gre', 'greek', 'modern greek'],\n    ['eng', 'en', 'english'],\n    ['est', 'et'],\n    ['eus', 'eu', 'baq'],\n    ['fas', 'fa', 'per'],\n    ['fil', 'filipino'],\n    ['fin', 'fi', 'finnish'],\n    ['fra', 'fr', 'fre', 'french'],\n    ['glg', 'gl'],\n    ['heb', 'he', 'hebrew'],\n    ['hin', 'hi', 'hindi'],\n    ['hrv', 'hr'],\n    ['hun', 'hu', 'hungarian'],\n    ['ind', 'id', 'indonesian'],\n    ['isl', 'is', 'ice'],\n    ['ita', 'it', 'italian'],\n    ['jpn', 'ja', 'japanese'],\n    ['kor', 'ko', 'korean'],\n    ['lav', 'lv'],\n    ['lit', 'lt'],\n    ['msa', 'ms', 'may'],\n    ['nld', 'nl', 'dut', 'dutch'],\n    ['nno', 'nn'],\n    ['nob', 'nb'],\n    ['nor', 'no', 'norwegian'],\n    ['pol', 'pl', 'polish'],\n    ['por', 'pt', 'portuguese'],\n    ['ron', 'ro', 'rum'],\n    ['rus', 'ru', 'russian'],\n    ['slk', 'sk', 'slo'],\n    ['slv', 'sl'],\n    ['spa', 'es', 'spanish'],\n    ['srp', 'sr'],\n    ['swe', 'sv', 'swedish'],\n    ['tam', 'ta'],\n    ['tel', 'te'],\n    ['tgl', 'tl', 'tagalog'],\n    ['tha', 'th', 'thai'],\n    ['tur', 'tr', 'turkish'],\n    ['ukr', 'uk', 'ukrainian'],\n    ['urd', 'ur'],\n    ['vie', 'vi', 'vietnamese'],\n    ['yue', 'cantonese'],\n    ['zho', 'zh', 'chi', 'chinese'],\n  ].forEach(([canonical, ...variants]) => {\n    [canonical, ...variants].forEach((v) => {\n      aliases[v] = canonical;\n    });\n  });\n\n  const language = (v) =>\n    aliases[text(v).toLowerCase()] || null;\n\n  const tagsFor = (s) =>\n    Object.fromEntries(\n      Object.entries(s.tags || {}).map(([k, v]) => [\n        k.toLowerCase(),\n        text(v),\n      ])\n    );\n\n  const flag = (v) =>\n    v === true || v === 1 || v === '1';\n\n  const number = (v) => {\n    if (v == null || text(v) === '') {\n      return null;\n    }\n\n    const n = Number(v);\n\n    return Number.isFinite(n) && n > 0 ? n : null;\n  };\n\n  const seen = new Set();\n\n  for (const s of streams) {\n    if (\n      !Number.isInteger(s.index) ||\n      s.index < 0 ||\n      seen.has(s.index)\n    ) {\n      throw new Error(\n        'Audio inventory: missing, invalid, or duplicate stream index.'\n      );\n    }\n\n    seen.add(s.index);\n  }\n\n  if (!Array.isArray(CONFIG.trackLanguageOverrides)) {\n    throw new Error(\n      'trackLanguageOverrides must be an array.'\n    );\n  }\n\n  const hasOverrides =\n    CONFIG.trackLanguageOverrides.length > 0;\n\n  if (\n    hasOverrides &&\n    (\n      !text(CONFIG.overrideFile) ||\n      CONFIG.overrideFile !== sourceFile\n    )\n  ) {\n    throw new Error(\n      `Audio override file mismatch. Expected exact source path: ${sourceFile}`\n    );\n  }\n\n  // Never reuse metadata from a previous file or infer the work's language\n  // from the audio streams. All resolver failures throw to the error branch.\n  const fail = (message) => { throw new Error(`Original language resolver: ${message}`); };\n  const app = CONFIG.applications.find((entry) => sourceFile.startsWith(entry.source));\n  if (!app) fail('source is outside the configured movie, TV, and anime roots.');\n  const suffix = sourceFile.slice(app.source.length);\n  if (!suffix || suffix.split('/').some((part) => !part || part === '.' || part === '..')) {\n    fail('source path has empty or relative components.');\n  }\n  const expectedPath = app.target + suffix;\n  const apiKey = text(process.env[app.key]);\n  if (!apiKey) fail(`${app.key} is missing from the Tdarr worker environment.`);\n  const getJson = async (route) => {\n    const endpoint = new (require('url').URL)(route, app.url);\n    const transport = require(endpoint.protocol === 'https:' ? 'https' : 'http');\n    return new Promise((resolve, reject) => {\n      let finished = false;\n      let timer;\n      const finish = (error, result) => {\n        if (finished) return;\n        finished = true;\n        clearTimeout(timer);\n        if (error) reject(new Error(`Original language resolver: ${error}`));\n        else resolve(result);\n      };\n      const request = transport.get(endpoint, { headers: { 'X-Api-Key': apiKey, Accept: 'application/json' } }, (response) => {\n        // No redirects: never forward the credential to another destination.\n        if (response.statusCode !== 200) {\n          finish(`HTTP ${response.statusCode}; check URL, API key, and application availability.`);\n          response.resume();\n          return;\n        }\n        const chunks = [];\n        let bytes = 0;\n        response.on('data', (chunk) => {\n          bytes += chunk.length;\n          if (bytes > 32 * 1024 * 1024) {\n            finish('response exceeded 32 MiB.');\n            response.destroy();\n            return;\n          }\n          chunks.push(chunk);\n        });\n        response.on('error', () => finish('response interrupted.'));\n        response.on('aborted', () => finish('response aborted.'));\n        response.on('end', () => {\n          if (finished) return;\n          try { finish(null, JSON.parse(Buffer.concat(chunks).toString('utf8'))); }\n          catch (_) { finish('response was not valid JSON.'); }\n        });\n      });\n      request.on('error', () => finish('connection failed; check worker-to-application connectivity.'));\n      timer = setTimeout(() => {\n        finish('request timed out after 30 seconds.');\n        request.destroy();\n      }, 30000);\n    });\n  };\n  const filePath = (record, file) => text(file.path) ||\n    (text(record.path) && text(file.relativePath)\n      ? text(record.path).replace(/\\/$/, '') + '/' + text(file.relativePath) : '');\n  let record, file;\n  if (app.provider === 'radarr') {\n    const movies = await getJson('api/v3/movie');\n    if (!Array.isArray(movies)) fail('movie response was not an array.');\n    const matches = movies.filter((movie) => movie && movie.movieFile && filePath(movie, movie.movieFile) === expectedPath);\n    if (matches.length !== 1) fail(`expected one exact movie-file match; found ${matches.length}.`);\n    record = matches[0];\n    file = record.movieFile;\n  } else {\n    const series = await getJson('api/v3/series');\n    if (!Array.isArray(series)) fail('series response was not an array.');\n    const matches = series.filter((item) => item && text(item.path) && expectedPath.startsWith(text(item.path).replace(/\\/$/, '') + '/'));\n    if (matches.length !== 1) fail(`expected one containing series folder; found ${matches.length}.`);\n    record = matches[0];\n    if (!Number.isInteger(record.id) || record.id <= 0) fail('invalid series ID.');\n    const files = await getJson(`api/v3/episodefile?seriesId=${record.id}`);\n    if (!Array.isArray(files)) fail('episode-file response was not an array.');\n    const matchedFiles = files.filter((item) => item && filePath(record, item) === expectedPath);\n    if (matchedFiles.length !== 1) fail(`expected one exact episode-file match; found ${matchedFiles.length}.`);\n    file = matchedFiles[0];\n    if (file.seriesId !== record.id) fail('episode file belongs to a different series.');\n  }\n  const isMovie = app.provider === 'radarr';\n  const idPattern = isMovie ? /\\{tmdb-(\\d+)\\}/gi : /\\{tvdb-(\\d+)\\}/gi;\n  const externalId = isMovie ? record.tmdbId : record.tvdbId;\n  if ([...sourceFile.matchAll(idPattern)].some((match) => Number(match[1]) !== Number(externalId))) {\n    fail('filename/folder external ID disagrees with the matched record.');\n  }\n  const languageName = text(record.originalLanguage && record.originalLanguage.name);\n  const originalLanguage = language(languageName);\n  if (!originalLanguage) fail(`unsupported or missing original language: ${languageName || '(empty)'}.`);\n  const resolution = {\n    provider: app.provider, sourceFile, matchedPath: expectedPath,\n    ...(isMovie ? { movieId: record.id, movieFileId: file.id, tmdbId: record.tmdbId }\n      : { seriesId: record.id, episodeFileId: file.id, tvdbId: record.tvdbId }),\n    title: record.title, originalLanguageName: languageName, originalLanguage,\n  };\n  log('ORIGINAL LANGUAGE RESOLVED — ' + JSON.stringify(resolution));\n\n  const overrides = new Map();\n\n  for (const o of CONFIG.trackLanguageOverrides) {\n    if (\n      !o ||\n      !Number.isInteger(o.index) ||\n      overrides.has(o.index)\n    ) {\n      throw new Error(\n        'Invalid or duplicate track override index.'\n      );\n    }\n\n    const s = streams.find(\n      (v) =>\n        v.index === o.index &&\n        v.codec_type === 'audio'\n    );\n\n    if (!s || !language(o.language)) {\n      throw new Error(\n        'Track override target/language is invalid.'\n      );\n    }\n\n    const t = tagsFor(s);\n\n    const expectedKeys = [\n      'expectedCodec',\n      'expectedChannels',\n      'expectedTaggedLanguage',\n      'expectedTitle',\n    ];\n\n    if (\n      !expectedKeys.every((k) => own(o, k)) ||\n      text(o.expectedCodec).toLowerCase() !==\n      text(s.codec_name).toLowerCase() ||\n      Number(o.expectedChannels) !== number(s.channels) ||\n      text(o.expectedTaggedLanguage) !== text(t.language) ||\n      text(o.expectedTitle) !== text(t.title)\n    ) {\n      throw new Error(\n        `Track override fingerprint mismatch at current stream ${o.index}.`\n      );\n    }\n\n    overrides.set(o.index, language(o.language));\n  }\n\n  // Source eligibility only.\n  // This does not establish whether the installed TrueHD\n  // encoder supports the source's layout.\n  const lossless = (codec, profile) => {\n    if (\n      [\n        'flac',\n        'alac',\n        'truehd',\n        'mlp',\n        'ape',\n        'tta',\n        'shorten',\n        'wmalossless',\n        'sonicls',\n      ].includes(codec) ||\n      /^pcm_[suf]\\d+(le|be)?(_planar)?$/.test(codec) ||\n      [\n        'pcm_bluray',\n        'pcm_dvd',\n        'pcm_s24daud',\n      ].includes(codec)\n    ) {\n      return {\n        state: 'lossless',\n        reason: 'known_lossless_codec',\n      };\n    }\n\n    if (codec === 'dts' || codec === 'dca') {\n      if (/^DTS-HD MA(?:\\b|$)/i.test(profile)) {\n        return {\n          state: 'lossless',\n          reason: 'dts_hd_ma_profile',\n        };\n      }\n\n      if (\n        /^(DTS|DTS-ES|DTS 96\\/24|DTS Express|DTS-HD HRA)$/i\n          .test(profile)\n      ) {\n        return {\n          state: 'lossy',\n          reason: 'lossy_dts_profile',\n        };\n      }\n\n      return {\n        state: 'unknown',\n        reason: 'dts_profile_unresolved',\n      };\n    }\n\n    if (\n      [\n        'aac',\n        'ac3',\n        'eac3',\n        'mp1',\n        'mp2',\n        'mp3',\n        'opus',\n        'vorbis',\n        'wmav1',\n        'wmav2',\n        'wmapro',\n        'pcm_alaw',\n        'pcm_mulaw',\n      ].includes(codec)\n    ) {\n      return {\n        state: 'lossy',\n        reason: 'known_lossy_codec',\n      };\n    }\n\n    return {\n      state: 'unknown',\n      reason: 'codec_or_encoding_mode_unresolved',\n    };\n  };\n\n  const commentary = (s, t) =>\n    flag((s.disposition || {}).comment) ||\n    /\\bcommentary\\b/i.test(t.title || '');\n\n  let audioOrdinal = 0;\n\n  const audio = streams\n    .filter((s) => s.codec_type === 'audio')\n    .map((s) => {\n      const t = tagsFor(s);\n      const disposition = s.disposition || {};\n      const codec = text(s.codec_name).toLowerCase();\n      const profile = text(s.profile);\n\n      const effectiveLanguage = overrides.has(s.index)\n        ? overrides.get(s.index)\n        : language(t.language);\n\n      const isCommentary = commentary(s, t);\n      const nonDialogue = text(t.language).toLowerCase() === 'zxx' ||\n        /\\bisolated (?:music|score)\\b/i.test(text(t.title));\n      const channels = number(s.channels);\n      const classification = lossless(codec, profile);\n\n      if (!isCommentary && !nonDialogue && !effectiveLanguage) {\n        issues.push(\n          `stream_${s.index}_language_unresolved`\n        );\n      }\n\n      if (!isCommentary && !channels) {\n        issues.push(\n          `stream_${s.index}_channels_missing`\n        );\n      }\n\n      if (!isCommentary && !codec) {\n        issues.push(\n          `stream_${s.index}_codec_missing`\n        );\n      }\n\n      if (\n        !isCommentary &&\n        !text(s.channel_layout)\n      ) {\n        warnings.push(\n          `stream_${s.index}_layout_missing`\n        );\n      }\n\n      if (\n        !isCommentary &&\n        classification.state === 'unknown'\n      ) {\n        warnings.push(\n          `stream_${s.index}_lossless_eligibility_unknown`\n        );\n      }\n\n      return {\n        inputStreamIndex: s.index,\n        audioOrdinal: audioOrdinal++,\n        title: text(t.title),\n        taggedLanguage: text(t.language),\n        language: effectiveLanguage,\n\n        languageSource: overrides.has(s.index)\n          ? 'manual_override'\n          : effectiveLanguage\n            ? 'stream_tag'\n            : 'unresolved',\n\n        codec,\n        profile,\n        channels,\n        channelLayout: text(s.channel_layout) || null,\n        sampleRate: number(s.sample_rate),\n        sampleFormat: text(s.sample_fmt) || null,\n\n        bitRate:\n          number(s.bit_rate) ||\n          number(t.bps) ||\n          number(t['bps-eng']),\n\n        disposition: { ...disposition },\n        isCommentary,\n\n        isAudioDescription:\n          flag(disposition.visual_impaired) ||\n          /\\b(audio description|descriptive audio)\\b/i\n            .test(t.title || ''),\n\n        isHearingImpaired:\n          flag(disposition.hearing_impaired),\n\n        nonDialogue, isProgramCandidate: !isCommentary && !nonDialogue,\n        isEnglish: effectiveLanguage === 'eng',\n\n        isOriginalLanguage: originalLanguage\n          ? effectiveLanguage === originalLanguage\n          : null,\n\n        losslessState: classification.state,\n        losslessReason: classification.reason,\n\n        eligibleLosslessSource:\n          classification.state === 'lossless',\n\n        eightChannelCopyCandidate:\n          !isCommentary && channels === 8,\n      };\n    });\n\n  if (!audio.some((a) => a.isProgramCandidate)) {\n    issues.push('no_program_audio_candidates');\n  }\n\n  const subtitles = streams\n    .filter((s) => s.codec_type === 'subtitle')\n    .map((s) => {\n      const t = tagsFor(s);\n\n      return {\n        inputStreamIndex: s.index,\n        codec: text(s.codec_name),\n        title: text(t.title),\n        taggedLanguage: text(t.language),\n        language: language(t.language),\n        isCommentary: commentary(s, t),\n        disposition: { ...(s.disposition || {}) },\n      };\n    });\n\n  const inventory = {\n    schemaVersion: 1,\n    sourceFile,\n    currentFile,\n    originalLanguage,\n\n    originalLanguageSource: app.provider,\n    originalLanguageResolution: resolution,\n\n    readyForPlanning: issues.length === 0,\n    issues,\n    warnings,\n    audio,\n    subtitles,\n\n    programCandidateIndices: audio\n      .filter((a) => a.isProgramCandidate)\n      .map((a) => a.inputStreamIndex),\n\n    englishCandidateIndices: audio\n      .filter(\n        (a) => a.isProgramCandidate && a.isEnglish\n      )\n      .map((a) => a.inputStreamIndex),\n\n    originalLanguageCandidateIndices: audio\n      .filter(\n        (a) =>\n          a.isProgramCandidate &&\n          a.isOriginalLanguage\n      )\n      .map((a) => a.inputStreamIndex),\n\n    hasEnglishSubtitleCandidate: subtitles.some(\n      (s) =>\n        s.language === 'eng' &&\n        !s.isCommentary\n    ),\n  };\n\n  const variables = {\n    ...(args.variables || {}),\n    user: {\n      ...((args.variables || {}).user || {}),\n    },\n  };\n\n  variables.user.audio_inventory = inventory;\n  variables.user.original_language_resolution = resolution;\n\n  log(`AUDIO INVENTORY — source: ${sourceFile}`);\n  log(JSON.stringify(inventory, null, 2));\n\n  return {\n    outputFileObj: current,\n    outputNumber: inventory.readyForPlanning ? 1 : 2,\n    variables,\n  };\n};"
+      },
+      "fpEnabled": true,
+      "id": "XNyyRIFaP",
+      "position": {
+        "x": 564,
+        "y": -120
+      }
+    },
+    {
+      "name": "Audio - Clean - Not able to identify original language audio tracks ⚠️",
+      "sourceRepo": "Community",
+      "pluginName": "failFlow",
+      "version": "1.0.0",
+      "fpEnabled": true,
+      "id": "leIyPExtc",
+      "position": {
+        "x": 780,
+        "y": -48
+      }
+    },
+    {
+      "name": "Audio - Clean - Inventory ready, sending to planner ℹ️",
+      "sourceRepo": "Community",
+      "pluginName": "comment",
+      "version": "1.0.0",
+      "fpEnabled": true,
+      "id": "WEwEGrvuy",
+      "position": {
+        "x": 468,
+        "y": -48
+      }
+    },
+    {
+      "name": "Audio - Clean - Inventory needs language review ⚠️",
+      "sourceRepo": "Community",
+      "pluginName": "comment",
+      "version": "1.0.0",
+      "fpEnabled": true,
+      "id": "QEg_6hC3l",
+      "position": {
+        "x": 780,
+        "y": -144
+      }
+    },
+    {
+      "name": "Audio - JS Build audio plan 🧮",
+      "sourceRepo": "Community",
+      "pluginName": "customFunction",
+      "version": "1.0.0",
+      "inputsDB": {
+        "code": "/*\n * Audio - JS Build audio plan 🧮\n * Tdarr Custom JS Function 1.0.0 — audio planner v2 — English-focused Sonarr-Anime.\n * Input: variables.user.audio_inventory from step 3, immediately upstream.\n * Output 1: complete plan without language review.\n * Output 2: language review or a blocked plan; inspect blockingIssues.\n * Error: invalid/stale inventory; connect to failFlow.\n * Planning only: no media writes, FFmpeg commands, or audio_review changes.\n*/\n\nmodule.exports = async (args) => {\n  const CONFIG = {\n    // Encoding targets only. Suitable existing tracks keep their bitrate.\n    eac3Bitrates: {\n      1: 128000,\n      2: 256000,\n      3: 384000,\n      4: 448000,\n      5: 576000,\n      6: 640000,\n    },\n    aacBitrates: { 1: 128000, 2: 256000 },\n  };\n\n  const user = (args.variables || {}).user || {};\n  const inv = user.audio_inventory;\n  const file = args.inputFileObj;\n  const streams = file && file.ffProbeData && file.ffProbeData.streams;\n  const text = (v) => v == null ? '' : String(v).trim();\n  const flag = (v) => v === true || v === 1 || v === '1';\n\n  if (\n    !inv ||\n    inv.schemaVersion !== 1 ||\n    inv.readyForPlanning !== true ||\n    !Array.isArray(inv.audio) ||\n    !Array.isArray(inv.subtitles) ||\n    !inv.originalLanguage ||\n    !Array.isArray(streams)\n  ) {\n    throw new Error('Audio planner requires a ready step-3 inventory.');\n  }\n\n  const sourceFile =\n    text(args.originalLibraryFile && args.originalLibraryFile._id) ||\n    text(file._id);\n\n  if (inv.currentFile !== file._id || inv.sourceFile !== sourceFile) {\n    throw new Error(\n      'Audio inventory belongs to a different file. Run step 3 again.'\n    );\n  }\n\n  const indexed = new Map(streams.map((s) => [s.index, s]));\n  const recorded = [...inv.audio, ...inv.subtitles];\n\n  if (\n    recorded.length !== streams.filter(\n      (s) => ['audio', 'subtitle'].includes(s.codec_type)\n    ).length ||\n    new Set(recorded.map((s) => s.inputStreamIndex)).size !== recorded.length\n  ) {\n    throw new Error(\n      'Stream inventory changed or contains duplicate indices. Run step 3 again.'\n    );\n  }\n\n  for (const s of recorded) {\n    const actual = indexed.get(s.inputStreamIndex);\n    const tags = Object.fromEntries(\n      Object.entries((actual || {}).tags || {}).map(\n        ([k, v]) => [k.toLowerCase(), text(v)]\n      )\n    );\n    const isAudio = inv.audio.includes(s);\n\n    if (\n      !actual ||\n      actual.codec_type !== (isAudio ? 'audio' : 'subtitle') ||\n      actual.codec_name !== s.codec ||\n      text(tags.language) !== s.taggedLanguage ||\n      text(tags.title) !== s.title ||\n      (\n        isAudio &&\n        (\n          Number(actual.channels) !== s.channels ||\n          text(actual.profile) !== s.profile ||\n          text(actual.channel_layout) !== text(s.channelLayout)\n        )\n      )\n    ) {\n      throw new Error(\n        `Stale inventory at stream ${s.inputStreamIndex}. Run step 3 again.`\n      );\n    }\n  }\n\n  const blockingIssues = [];\n  const notes = [];\n  const audio = [];\n\n  // Commentary, descriptive narration and effects-only tracks do not fill\n  // ordinary program-audio roles. They remain documented in step 3.\n  const candidates = inv.audio.filter(\n    (s) =>\n      s.isProgramCandidate &&\n      !s.isCommentary &&\n      !s.isAudioDescription &&\n      !flag((s.disposition || {}).clean_effects)\n  );\n\n  if (\n    candidates.some(\n      (s) => !s.language || !Number.isInteger(s.channels) || s.channels < 1\n    )\n  ) {\n    throw new Error('Candidate language or channel count is unresolved.');\n  }\n\n  // Prefer channels, then lossless, then TrueHD, then bitrate.\n  // Stream index provides a deterministic tie-break.\n  const rank = (a, b) =>\n    b.channels - a.channels ||\n    Number(b.eligibleLosslessSource) - Number(a.eligibleLosslessSource) ||\n    Number(b.codec === 'truehd') - Number(a.codec === 'truehd') ||\n    (Number(b.bitRate) || 0) - (Number(a.bitRate) || 0) ||\n    a.inputStreamIndex - b.inputStreamIndex;\n\n  const best = (list) => [...list].sort(rank)[0];\n\n  const original = candidates.filter(\n    (s) => s.language === inv.originalLanguage\n  );\n  const english = candidates.filter((s) => s.language === 'eng');\n  // Use the resolver's provider, not the title or animation genre.\n  const animeEnglishFirst =\n    (inv.originalLanguageResolution || {}).provider === 'sonarr-anime';\n  const preferEnglish = animeEnglishFirst && english.length > 0;\n  const main = preferEnglish ? english : original.length ? original : english;\n  const primaryLanguage = preferEnglish\n    ? 'eng'\n    : original.length ? inv.originalLanguage : english.length ? 'eng' : null;\n  if (animeEnglishFirst) {\n    notes.push(preferEnglish\n      ? 'anime_english_preferred'\n      : 'anime_english_absent_using_original');\n  }\n\n  if (!main.length) {\n    blockingIssues.push('no_original_or_english_program_audio');\n  }\n\n  if (!original.length && english.length) {\n    notes.push('original_audio_absent_using_english');\n  }\n\n  const add = (source, codec, channels, action, role) => {\n    const copy = action === 'copy';\n\n    const disposition = {\n      ...(source.disposition || {}),\n      default: audio.length === 0 ? 1 : 0,\n    };\n\n    const layout =\n      copy || channels === source.channels\n        ? source.channelLayout\n        : channels === 6\n          ? '5.1'\n          : channels === 2\n            ? 'stereo'\n            : channels === 1\n              ? 'mono'\n              : null;\n\n    if (!copy && !source.channelLayout) {\n      blockingIssues.push(\n        `source_layout_missing_stream_${source.inputStreamIndex}`\n      );\n    }\n\n    audio.push({\n      outputAudioIndex: audio.length,\n      role,\n      sourceStreamIndex: source.inputStreamIndex,\n      sourceCodec: source.codec,\n      sourceChannels: source.channels,\n      sourceLanguage: source.language,\n      language: source.language,\n      action,\n      codec,\n      channels,\n      channelLayout: layout,\n\n      bitRate: copy\n        ? source.bitRate\n        : codec === 'eac3'\n          ? CONFIG.eac3Bitrates[channels]\n          : codec === 'aac'\n            ? CONFIG.aacBitrates[channels]\n            : null,\n\n      profile: copy ? source.profile : null,\n      sourceTitle: source.title,\n      disposition,\n      requiresEncoderPreflight: !copy,\n    });\n  };\n\n  const ensureLossy = (pool, codec, ceiling, role) => {\n    const source = best(pool);\n    if (!source) return;\n\n    const channels = Math.min(source.channels, ceiling);\n\n    // A stereo track does not replace a requested 5.1 compatibility role.\n    const reusable = best(\n      pool.filter(\n        (s) => s.codec === codec && s.channels === channels\n      )\n    );\n\n    add(\n      reusable || source,\n      codec,\n      channels,\n      reusable ? 'copy' : 'encode',\n      role\n    );\n  };\n\n  if (main.length) {\n    const eight = best(main.filter((s) => s.channels === 8));\n    const truehd = best(main.filter((s) => s.codec === 'truehd'));\n    const lossless = best(main.filter((s) => s.eligibleLosslessSource));\n\n    if (eight) {\n      add(\n        eight,\n        eight.codec,\n        eight.channels,\n        'copy',\n        'primary_premium'\n      );\n    } else if (truehd) {\n      add(\n        truehd,\n        truehd.codec,\n        truehd.channels,\n        'copy',\n        'primary_premium'\n      );\n    } else if (lossless) {\n      // Preserve source channels in the proposed TrueHD operation.\n      // Step 5 must check encoder/layout/sample support before execution.\n      if (lossless.channels === 7 && lossless.channelLayout === '6.1' &&\n          lossless.codec === 'dts' && lossless.profile === 'DTS-HD MA') {\n        add(lossless, lossless.codec, 7, 'copy', 'primary_premium');\n      } else if (lossless.channels > 6) {\n        blockingIssues.push(\n          `premium_layout_requires_review_stream_${lossless.inputStreamIndex}`\n        );\n      } else {\n        add(\n          lossless,\n          'truehd',\n          lossless.channels,\n          'encode',\n          'primary_premium'\n        );\n        notes.push(\n          'truehd_creation_requires_installed_encoder_validation'\n        );\n      }\n    } else {\n      if (main.some((s) => s.losslessState === 'unknown')) {\n        blockingIssues.push('premium_eligibility_unresolved');\n      } else {\n        ensureLossy(main, 'eac3', 6, 'primary_compatibility');\n      }\n    }\n\n    if (english.length) {\n      // English primary EAC3 already fills the compatibility role.\n      if (\n        !audio.some(\n          (s) =>\n            s.language === 'eng' &&\n            s.codec === 'eac3' &&\n            s.channels <= 6\n        )\n      ) {\n        ensureLossy(\n          english,\n          'eac3',\n          6,\n          'english_compatibility'\n        );\n      }\n\n      if (\n        !audio.some(\n          (s) =>\n            s.language === 'eng' &&\n            s.codec === 'aac' &&\n            s.channels <= 2\n        )\n      ) {\n        ensureLossy(\n          english,\n          'aac',\n          2,\n          'english_fallback'\n        );\n      }\n    }\n  }\n\n  if (!audio.length) {\n    blockingIssues.push('no_audio_outputs_planned');\n  }\n\n  if (audio.length > 3) {\n    blockingIssues.push('audio_track_limit_exceeded');\n  }\n\n  if (audio.length && audio[0].language !== primaryLanguage) {\n    blockingIssues.push('primary_language_slot_missing');\n  }\n\n  const keptSubs = inv.subtitles.filter(\n    (s) => s.language === 'eng' && !s.isCommentary\n  );\n\n  // For foreign default audio, prefer full non-SDH subtitles,\n  // then full SDH, then forced-only if that is all that exists.\n  // Preserve every retained subtitle track and its other dispositions.\n  const orderedSubs = [...keptSubs].sort(\n    (a, b) =>\n      Number(flag((a.disposition || {}).forced)) -\n      Number(flag((b.disposition || {}).forced)) ||\n      Number(flag((a.disposition || {}).hearing_impaired)) -\n      Number(flag((b.disposition || {}).hearing_impaired)) ||\n      Number(flag((b.disposition || {}).default)) -\n      Number(flag((a.disposition || {}).default)) ||\n      a.inputStreamIndex - b.inputStreamIndex\n  );\n\n  const defaultSub =\n    primaryLanguage && primaryLanguage !== 'eng'\n      ? orderedSubs[0]\n      : null;\n\n  const subtitles = keptSubs.map((s, i) => ({\n    outputSubtitleIndex: i,\n    sourceStreamIndex: s.inputStreamIndex,\n    action: 'copy',\n    codec: s.codec,\n    language: s.language,\n    title: s.title,\n    disposition: {\n      ...(s.disposition || {}),\n      default: s === defaultSub ? 1 : 0,\n    },\n  }));\n\n  if (defaultSub && flag((defaultSub.disposition || {}).forced)) {\n    notes.push('only_forced_english_subtitles_available');\n  }\n\n  const complete = blockingIssues.length === 0;\n\n  const audioReview = complete\n    ? !audio.some((s) => s.language === 'eng') && subtitles.length === 0\n    : null;\n\n  const plan = {\n    schemaVersion: 1,\n    stage: 'plan_only',\n    sourceFile: inv.sourceFile,\n    currentFile: inv.currentFile,\n    originalLanguage: inv.originalLanguage,\n    primaryLanguage,\n    audioPolicy: animeEnglishFirst ? 'anime_english_first' : 'original_language_first',\n    selectionComplete: complete,\n    readyForExecution: false,\n    blockingIssues: [...new Set(blockingIssues)],\n    notes,\n    audioReview,\n\n    reviewReasons: audioReview\n      ? ['no_english_program_audio_or_subtitles']\n      : [],\n\n    audio,\n    subtitles,\n\n    omittedAudioStreamIndices: inv.audio\n      .filter(\n        (s) => !audio.some(\n          (o) => o.sourceStreamIndex === s.inputStreamIndex\n        )\n      )\n      .map((s) => s.inputStreamIndex),\n\n    omittedSubtitleStreamIndices: inv.subtitles\n      .filter(\n        (s) => !subtitles.some(\n          (o) => o.sourceStreamIndex === s.inputStreamIndex\n        )\n      )\n      .map((s) => s.inputStreamIndex),\n\n    nonAudioSubtitleStreams: 'preserve_in_command_builder',\n  };\n\n  const variables = {\n    ...(args.variables || {}),\n    user: { ...user, audio_plan: plan },\n  };\n\n  const message = `AUDIO PLAN\\n${JSON.stringify(plan, null, 2)}`;\n\n  if (typeof args.jobLog === 'function') {\n    args.jobLog(message);\n  } else {\n    console.log(message);\n  }\n\n  return {\n    outputFileObj: file,\n    outputNumber: complete && !audioReview ? 1 : 2,\n    variables,\n  };\n};"
+      },
+      "fpEnabled": true,
+      "id": "8GWAQX94H",
+      "position": {
+        "x": 468,
+        "y": 12
+      }
+    },
+    {
+      "name": "Audio plan ready — awaiting command builder ℹ️",
+      "sourceRepo": "Community",
+      "pluginName": "comment",
+      "version": "1.0.0",
+      "fpEnabled": true,
+      "id": "6FxAs_faO",
+      "position": {
+        "x": 360,
+        "y": 84
+      }
+    },
+    {
+      "name": "Audio plan requires review ⚠️",
+      "sourceRepo": "Community",
+      "pluginName": "comment",
+      "version": "1.0.0",
+      "fpEnabled": true,
+      "id": "9bnAtGtOQ",
+      "position": {
+        "x": 516,
+        "y": 120
+      }
+    },
+    {
+      "name": "Audio - Clean - Not able to build audio plan ⚠️",
+      "sourceRepo": "Community",
+      "pluginName": "failFlow",
+      "version": "1.0.0",
+      "fpEnabled": true,
+      "id": "Ic3URkBVr",
+      "position": {
+        "x": 636,
+        "y": 72
+      }
+    },
+    {
+      "name": "Audio - Build command and check encoder support 🧮",
+      "sourceRepo": "Community",
+      "pluginName": "customFunction",
+      "version": "1.0.0",
+      "inputsDB": {
+        "code": "/*\n * Audio - Build command and check encoder support 🧮\n * Tdarr Custom JS Function 1.0.0. PREVIEW ONLY.\n * Requires step 3 inventory and step 4 plan for the current working file.\n * Runs FFmpeg help/version queries only. No source decoding or media writes.\n * Does NOT populate variables.ffmpegCommand or set audio_review.\n * Output 1 = preflight passed; 2 = blocked; error = invalid state/query failure.\n*/\n\nmodule.exports = async (args) => {\n  const { execFile } = require('child_process');\n  const user = (args.variables || {}).user || {};\n  const p = user.audio_plan;\n  const inv = user.audio_inventory;\n  const file = args.inputFileObj;\n\n  const text = (v) => v == null ? '' : String(v).trim();\n  const flag = (v) => v === true || v === 1 || v === '1';\n  const log = (v) => args.jobLog ? args.jobLog(v) : console.log(v);\n  const streams = file && file.ffProbeData && file.ffProbeData.streams;\n\n  const sourceFile =\n    text(args.originalLibraryFile && args.originalLibraryFile._id) ||\n    text(file && file._id);\n\n  if (\n    !p || !inv ||\n    p.schemaVersion !== 1 || inv.schemaVersion !== 1 ||\n    !Array.isArray(streams) ||\n    !Array.isArray(p.audio) || !Array.isArray(p.subtitles) ||\n    p.currentFile !== file._id || inv.currentFile !== file._id ||\n    p.sourceFile !== sourceFile || inv.sourceFile !== sourceFile\n  ) {\n    throw new Error(\n      'Missing/stale audio plan. Run steps 3 and 4 on this file first.'\n    );\n  }\n\n  const binary = text(args.ffmpegPath);\n  if (!binary) {\n    throw new Error('Tdarr did not supply args.ffmpegPath.');\n  }\n\n  const blocked = [...(p.blockingIssues || [])];\n\n  if (!p.selectionComplete || !p.audio.length || p.audio.length > 3) {\n    blocked.push('incomplete_audio_plan');\n  }\n\n  if (typeof p.audioReview !== 'boolean') {\n    blocked.push('audio_review_unresolved');\n  }\n\n  const notes = [\n    'Help-query preflight only; no source decoding or encoding has been tested on this worker.',\n  ];\n\n  const byIndex = new Map(streams.map((s) => [s.index, s]));\n  const records = [...inv.audio, ...inv.subtitles];\n\n  if (\n    records.length !== streams.filter(\n      (s) => ['audio', 'subtitle'].includes(s.codec_type)\n    ).length\n  ) {\n    throw new Error('Stream count changed since inventory.');\n  }\n\n  for (const r of records) {\n    const s = byIndex.get(r.inputStreamIndex);\n    const tags = Object.fromEntries(\n      Object.entries((s || {}).tags || {}).map(\n        ([k, v]) => [k.toLowerCase(), text(v)]\n      )\n    );\n\n    if (\n      !s ||\n      s.codec_name !== r.codec ||\n      text(tags.language) !== r.taggedLanguage ||\n      text(tags.title) !== r.title ||\n      (\n        s.codec_type === 'audio' &&\n        (\n          Number(s.channels) !== r.channels ||\n          text(s.channel_layout) !== text(r.channelLayout) ||\n          text(s.profile) !== r.profile\n        )\n      )\n    ) {\n      throw new Error('Stream inventory changed. Run step 3 again.');\n    }\n  }\n\n  const query = (argv) => new Promise((resolve, reject) => {\n    execFile(\n      binary,\n      argv,\n      {\n        timeout: 15000,\n        maxBuffer: 2 * 1024 * 1024,\n        windowsHide: true,\n        env: { ...process.env, LC_ALL: 'C', LANG: 'C' },\n      },\n      (error, stdout, stderr) => {\n        if (error) {\n          reject(new Error(\n            `FFmpeg query failed (${argv.join(' ')}): ${error.message}`\n          ));\n        } else {\n          resolve(`${stdout}\\n${stderr}`);\n        }\n      }\n    );\n  });\n\n  const version = (await query(['-version'])).trim().split('\\n')[0];\n\n  const dispositions = (\n    await query(['-hide_banner', '-dispositions'])\n  ).split(/\\s+/);\n\n  const muxer = await query([\n    '-hide_banner', '-h', 'muxer=matroska',\n  ]);\n\n  if (!/^Muxer matroska\\b/m.test(muxer)) {\n    blocked.push('matroska_muxer_unavailable');\n  }\n\n  const encoderInfo = {};\n  const decoderInfo = {};\n\n  const line = (help, label) => {\n    const m = help.match(\n      new RegExp(`^\\\\s*${label}:\\\\s*(.*)$`, 'm')\n    );\n    return m ? m[1].trim() : '';\n  };\n\n  const needed = p.audio.filter((a) => a.action === 'encode');\n\n  for (const codec of [...new Set(needed.map((a) => a.codec))]) {\n    if (!['eac3', 'aac', 'truehd'].includes(codec)) {\n      blocked.push(`unapproved_encoder_${codec}`);\n      continue;\n    }\n\n    const help = await query([\n      '-hide_banner', '-h', `encoder=${codec}`,\n    ]);\n\n    encoderInfo[codec] = {\n      available: new RegExp(`^Encoder ${codec}\\\\b`, 'm').test(help),\n\n      sampleRates: line(help, 'Supported sample rates')\n        .split(/\\s+/).map(Number).filter(Boolean),\n\n      sampleFormats: line(help, 'Supported sample formats')\n        .split(/\\s+/).filter(Boolean),\n\n      channelLayouts: line(help, 'Supported channel layouts'),\n\n      experimental: /\\bexp\\b/.test(\n        line(help, 'General capabilities')\n      ),\n    };\n\n    if (!encoderInfo[codec].available) {\n      blocked.push(`encoder_unavailable_${codec}`);\n    }\n  }\n\n  for (const codec of [\n    ...new Set(needed.map((a) => a.sourceCodec)),\n  ]) {\n    if (!/^[a-z0-9_]+$/.test(codec)) {\n      throw new Error('Invalid source codec.');\n    }\n\n    const help = await query([\n      '-hide_banner', '-h', `decoder=${codec}`,\n    ]);\n\n    decoderInfo[codec] = /^Decoder \\S+\\s*\\[/m.test(help);\n\n    if (!decoderInfo[codec]) {\n      blocked.push(`decoder_unavailable_${codec}`);\n    }\n  }\n\n  const entries = [];\n\n  const outputArguments = [\n    '-map_metadata', '0',\n    '-map_chapters', '0',\n    '-f', 'matroska',\n  ];\n\n  const append = (s, planned) => {\n    const index = entries.length;\n    const type = s.codec_type;\n    const action = planned ? planned.action : 'copy';\n\n    const out = [\n      `-c:${index}`, type === 'subtitle' && s.codec_name === 'mov_text' ? 'srt' :\n        action === 'copy' ? 'copy' : planned.codec,\n      `-map_metadata:s:${index}`, `0:s:${s.index}`,\n    ];\n\n    if (planned) {\n      out.push(\n        `-metadata:s:${index}`,\n        `language=${planned.language}`\n      );\n\n      const enabled = Object.entries(planned.disposition || {})\n        .filter(([, v]) => flag(v))\n        .map(([k]) => k);\n\n      for (const d of enabled) {\n        if (!dispositions.includes(d)) {\n          blocked.push(`unsupported_disposition_${d}`);\n        }\n      }\n\n      out.push(\n        `-disposition:${index}`,\n        enabled.join('+') || '0'\n      );\n    }\n\n    if (action === 'encode') {\n      const e = encoderInfo[planned.codec];\n      const r = inv.audio.find(\n        (a) => a.inputStreamIndex === s.index\n      );\n\n      let rate = Number(s.sample_rate);\n      let format = 'fltp';\n\n      if (!e || !e.available) return;\n\n      if (\n        !planned.channelLayout ||\n        !Number.isInteger(planned.channels) ||\n        planned.channels < 1 ||\n        planned.channels > Number(s.channels)\n      ) {\n        blocked.push(`invalid_channels_output_${index}`);\n      }\n\n      if (\n        e.channelLayouts &&\n        !e.channelLayouts.split(/\\s+/).includes(planned.channelLayout)\n      ) {\n        blocked.push(\n          `unsupported_layout_${planned.codec}_${planned.channelLayout}`\n        );\n      }\n\n      if (planned.codec === 'truehd') {\n        const bits =\n          Number(s.bits_per_raw_sample) ||\n          Number(s.bits_per_sample) ||\n          (/^s16p?$/.test(s.sample_fmt) ? 16 : 0);\n\n        if (\n          !r.eligibleLosslessSource ||\n          !/^s(16|32)p?$/.test(s.sample_fmt) ||\n          !bits ||\n          bits > 24 ||\n          planned.channels !== Number(s.channels) ||\n          planned.channelLayout !== s.channel_layout\n        ) {\n          blocked.push(\n            `truehd_lossless_input_requires_review_stream_${s.index}`\n          );\n        }\n\n        format = bits <= 16 ? 's16p' : 's32p';\n\n        if (!e.sampleRates.includes(rate)) {\n          blocked.push(`truehd_sample_rate_unsupported_${rate}`);\n        }\n      } else {\n        if (!e.sampleRates.includes(rate)) {\n          rate = 48000;\n          notes.push(\n            `Output ${index}: resample lossy encode to 48000 Hz.`\n          );\n        }\n\n        if (!e.sampleRates.includes(rate)) {\n          blocked.push(`sample_rate_unsupported_${planned.codec}`);\n        }\n\n        if (\n          !Number.isFinite(planned.bitRate) ||\n          planned.bitRate <= 0\n        ) {\n          blocked.push(`invalid_bitrate_${index}`);\n        }\n\n        out.push(`-b:${index}`, String(planned.bitRate));\n\n        if (planned.codec === 'aac') {\n          out.push(`-profile:${index}`, 'aac_low');\n        }\n      }\n\n      if (!e.sampleFormats.includes(format)) {\n        blocked.push(\n          `sample_format_unsupported_${planned.codec}_${format}`\n        );\n      }\n\n      out.push(\n        `-ac:${index}`, String(planned.channels),\n        `-channel_layout:${index}`, String(planned.channelLayout),\n        `-ar:${index}`, String(rate),\n        `-sample_fmt:${index}`, format\n      );\n\n      if (e.experimental) {\n        out.push(`-strict:${index}`, '-2');\n      }\n\n      // Replace titles that might advertise the old codec/layout.\n      out.push(\n        `-metadata:s:${index}`,\n        `title=${planned.language} ${planned.codec.toUpperCase()} ${planned.channelLayout}`\n      );\n\n      // Remove statistics belonging to the pre-encode audio stream.\n      for (const key of Object.keys(s.tags || {})) {\n        if (\n          /^(BPS|NUMBER_OF_BYTES|NUMBER_OF_FRAMES|DURATION|_STATISTICS_)/i\n            .test(key)\n        ) {\n          out.push(`-metadata:s:${index}`, `${key}=`);\n        }\n      }\n    }\n\n    entries.push({\n      ...s,\n      index,\n      codec_type: type,\n      removed: false,\n      mapArgs: ['-map', `0:${s.index}`],\n      inputArgs: [],\n      outputArgs: out,\n    });\n  };\n\n  streams\n    .filter((s) => s.codec_type === 'video')\n    .forEach((s) => append(s));\n\n  for (const [i, a] of p.audio.entries()) {\n    const s = byIndex.get(a.sourceStreamIndex);\n\n    if (\n      !s ||\n      s.codec_type !== 'audio' ||\n      a.outputAudioIndex !== i ||\n      !['copy', 'encode'].includes(a.action) ||\n      a.sourceCodec !== s.codec_name ||\n      (\n        a.action === 'copy' &&\n        (\n          a.codec !== s.codec_name ||\n          a.channels !== Number(s.channels)\n        )\n      )\n    ) {\n      throw new Error('Invalid planned audio mapping.');\n    }\n\n    append(s, a);\n  }\n\n  for (const [i, sub] of p.subtitles.entries()) {\n    const s = byIndex.get(sub.sourceStreamIndex);\n\n    if (\n      !s ||\n      s.codec_type !== 'subtitle' ||\n      sub.outputSubtitleIndex !== i ||\n      sub.action !== 'copy' ||\n      sub.codec !== s.codec_name\n    ) {\n      throw new Error('Invalid subtitle mapping.');\n    }\n\n    append(s, sub);\n  }\n\n  for (const s of streams.filter(\n    (s) => !['video', 'audio', 'subtitle'].includes(s.codec_type)\n  )) {\n    if (s.codec_type !== 'attachment') {\n      blocked.push(\n        `matroska_stream_requires_review_${s.index}_${s.codec_type}`\n      );\n    }\n\n    append(s);\n  }\n\n  const issues = [...new Set(blocked)];\n\n  const proposedTdarrCommand = {\n    init: true,\n    inputFiles: [],\n    streams: entries,\n    container: 'mkv',\n    hardwareDecoding: false,\n    shouldProcess: true,\n    overallInputArguments: [],\n    overallOuputArguments: outputArguments,\n  };\n\n  const previewArgs = [\n    '-hide_banner',\n    '-nostdin',\n    '-n',\n    '-i', file._id,\n    ...entries.flatMap((s) => [...s.mapArgs, ...s.outputArgs]),\n    ...outputArguments,\n    '<TDARR_CACHE_OUTPUT>.mkv',\n  ];\n\n  const result = {\n    schemaVersion: 1,\n    stage: 'command_preview_only',\n    sourceFile,\n    currentFile: file._id,\n    ffmpegPath: binary,\n    ffmpegVersion: version,\n    preflightPassed: issues.length === 0,\n    readyForExecution: false,\n    audioReview: p.audioReview,\n    blockingIssues: issues,\n    notes,\n    encoderInfo,\n    decoderInfo,\n    previewArgs,\n    proposedTdarrCommand,\n  };\n\n  log(\n    `AUDIO COMMAND PREVIEW\\n${JSON.stringify(\n      { ...result, proposedTdarrCommand: undefined },\n      null,\n      2\n    )}`\n  );\n\n  return {\n    outputFileObj: file,\n    outputNumber: issues.length ? 2 : 1,\n    variables: {\n      ...(args.variables || {}),\n      user: { ...user, audio_command_preview: result },\n    },\n  };\n};"
+      },
+      "fpEnabled": true,
+      "id": "EPWFfbL7J",
+      "position": {
+        "x": 360,
+        "y": 192
+      }
+    },
+    {
+      "name": "Audio - Clean - Command preview passed — execution disconnected ℹ️",
+      "sourceRepo": "Community",
+      "pluginName": "comment",
+      "version": "1.0.0",
+      "fpEnabled": true,
+      "id": "t7OiparGF",
+      "position": {
+        "x": 264,
+        "y": 276
+      }
+    },
+    {
+      "name": "Audio - STOP: blocked audio plan; inspect preview reasons",
+      "sourceRepo": "Community",
+      "pluginName": "failFlow",
+      "version": "1.0.0",
+      "inputsDB": {},
+      "fpEnabled": true,
+      "id": "5hDaF2VEa",
+      "position": {
+        "x": 420,
+        "y": 276
+      }
+    },
+    {
+      "name": "Audio - JS Activate checked command",
+      "sourceRepo": "Community",
+      "pluginName": "customFunction",
+      "version": "1.0.0",
+      "inputsDB": {
+        "code": "/*\n * Audio - JS Activate checked command\n * Tdarr Custom JS Function 1.0.0.\n * Place immediately after successful command preview, before FFmpeg Execute.\n * Activates the proposed command; does not itself execute FFmpeg.\n * Do not put Begin Command between this node and Execute.\n*/\n\nmodule.exports = async (args) => {\n  const path = require('path');\n  const user = (args.variables || {}).user || {};\n  const preview = user.audio_command_preview;\n  const plan = user.audio_plan;\n  const file = args.inputFileObj;\n\n  const sourceFile = String(\n    (args.originalLibraryFile || {})._id ||\n    (file || {})._id ||\n    ''\n  );\n\n  if (\n    !preview ||\n    !plan ||\n    preview.schemaVersion !== 1 ||\n    preview.stage !== 'command_preview_only' ||\n    preview.preflightPassed !== true ||\n    !Array.isArray(preview.blockingIssues) ||\n    preview.blockingIssues.length ||\n    plan.selectionComplete !== true ||\n    !Array.isArray(plan.blockingIssues) ||\n    plan.blockingIssues.length\n  ) {\n    throw new Error(\n      'Command activation requires a complete plan and passed preflight.'\n    );\n  }\n\n  if (\n    !file ||\n    preview.currentFile !== file._id ||\n    plan.currentFile !== file._id ||\n    preview.sourceFile !== sourceFile ||\n    plan.sourceFile !== sourceFile ||\n    preview.ffmpegPath !== args.ffmpegPath ||\n    typeof plan.audioReview !== 'boolean' ||\n    preview.audioReview !== plan.audioReview\n  ) {\n    throw new Error(\n      'File, FFmpeg executable, or review state changed. Run the preview again.'\n    );\n  }\n\n  if (\n    !args.workDir ||\n    !path.isAbsolute(args.workDir) ||\n    !path.isAbsolute(sourceFile)\n  ) {\n    throw new Error(\n      'An absolute Tdarr job-cache directory and source path are required.'\n    );\n  }\n\n  const relativeSource = path.relative(\n    path.resolve(args.workDir),\n    path.resolve(sourceFile)\n  );\n\n  if (\n    !relativeSource ||\n    (\n      !path.isAbsolute(relativeSource) &&\n      relativeSource !== '..' &&\n      !relativeSource.startsWith(`..${path.sep}`)\n    )\n  ) {\n    throw new Error(\n      'Original library file is inside the job-cache directory. Check the cache configuration.'\n    );\n  }\n\n  const command = JSON.parse(\n    JSON.stringify(preview.proposedTdarrCommand || {})\n  );\n\n  if (\n    command.init !== true ||\n    command.container !== 'mkv' ||\n    !Array.isArray(command.streams) ||\n    !command.streams.length ||\n    !Array.isArray(command.inputFiles) ||\n    command.inputFiles.length ||\n    !Array.isArray(command.overallInputArguments) ||\n    command.overallInputArguments.length ||\n    !Array.isArray(command.overallOuputArguments)\n  ) {\n    throw new Error(\n      'Unexpected proposed command structure. Run the preview again.'\n    );\n  }\n\n  const inputIndices = new Set(\n    ((file.ffProbeData || {}).streams || []).map((s) => s.index)\n  );\n\n  for (const [i, s] of command.streams.entries()) {\n    if (\n      s.index !== i ||\n      s.removed !== false ||\n      !Array.isArray(s.mapArgs) ||\n      s.mapArgs.length !== 2 ||\n      s.mapArgs[0] !== '-map' ||\n      !/^0:\\d+$/.test(s.mapArgs[1]) ||\n      !inputIndices.has(Number(s.mapArgs[1].slice(2))) ||\n      !Array.isArray(s.outputArgs) ||\n      !s.outputArgs.every((v) => typeof v === 'string') ||\n      !Array.isArray(s.inputArgs) ||\n      s.inputArgs.length\n    ) {\n      throw new Error(\n        `Invalid command stream ${i}. Run the preview again.`\n      );\n    }\n  }\n\n  const reconstructed = [\n    '-hide_banner',\n    '-nostdin',\n    '-n',\n    '-i', file._id,\n    ...command.streams.flatMap(\n      (s) => [...s.mapArgs, ...s.outputArgs]\n    ),\n    ...command.overallOuputArguments,\n    '<TDARR_CACHE_OUTPUT>.mkv',\n  ];\n\n  if (\n    JSON.stringify(reconstructed) !==\n    JSON.stringify(preview.previewArgs)\n  ) {\n    throw new Error(\n      'Proposed command no longer matches the inspected preview.'\n    );\n  }\n\n  command.overallInputArguments = [\n    '-hide_banner',\n    '-nostdin',\n  ];\n\n  command.shouldProcess = true;\n\n  const variables = {\n    ...(args.variables || {}),\n    ffmpegCommand: command,\n    user: {\n      ...user,\n      audio_execution_request: {\n        sourceFile,\n        inputFile: file._id,\n        cacheWorkDir: args.workDir,\n        ffmpegVersion: preview.ffmpegVersion,\n        plannedAudioReview: plan.audioReview,\n        activated: true,\n      },\n    },\n  };\n\n  args.jobLog(\n    `AUDIO COMMAND ACTIVATED\\n${JSON.stringify(\n      variables.user.audio_execution_request,\n      null,\n      2\n    )}`\n  );\n\n  return {\n    outputFileObj: file,\n    outputNumber: 1,\n    variables,\n  };\n};"
+      },
+      "fpEnabled": true,
+      "id": "5_SJWENb0",
+      "position": {
+        "x": 264,
+        "y": 336
+      }
+    },
+    {
+      "name": "Audio - Clean - Not able activate command ⚠️",
+      "sourceRepo": "Community",
+      "pluginName": "failFlow",
+      "version": "1.0.0",
+      "fpEnabled": true,
+      "id": "p151WJqRK",
+      "position": {
+        "x": 528,
+        "y": 432
+      }
+    },
+    {
+      "name": "Audio - Clean - Failed to execute command ⚠️",
+      "sourceRepo": "Community",
+      "pluginName": "failFlow",
+      "version": "1.0.0",
+      "fpEnabled": true,
+      "id": "h7kuuLmkJ",
+      "position": {
+        "x": 360,
+        "y": 456
+      }
+    },
+    {
+      "name": "Audio test finished — source retained ℹ️",
+      "sourceRepo": "Community",
+      "pluginName": "comment",
+      "version": "1.0.0",
+      "fpEnabled": true,
+      "id": "-slW-uEjG",
+      "position": {
+        "x": 180,
+        "y": 468
+      }
+    },
+    {
+      "name": "Audio - Clean - Failed to build audio plan and check encoder support ⚠️",
+      "sourceRepo": "Community",
+      "pluginName": "failFlow",
+      "version": "1.0.0",
+      "fpEnabled": true,
+      "id": "k35xiQzfv",
+      "position": {
+        "x": 576,
+        "y": 264
+      }
+    },
+    {
+      "name": "Audio - Clean - Not able to identify original language audio tracks ⚠️",
+      "sourceRepo": "Community",
+      "pluginName": "comment",
+      "version": "1.0.0",
+      "fpEnabled": true,
+      "id": "-MOHeegll",
+      "position": {
+        "x": 936,
+        "y": -156
+      }
+    },
+    {
+      "name": "Audio - Clean - Not able to build audio plan ⚠️",
+      "sourceRepo": "Community",
+      "pluginName": "comment",
+      "version": "1.0.0",
+      "fpEnabled": true,
+      "id": "iuXnOAsuD",
+      "position": {
+        "x": 636,
+        "y": 24
+      }
+    },
+    {
+      "name": "Audio - Clean - Failed to build audio plan and check encoder support ⚠️",
+      "sourceRepo": "Community",
+      "pluginName": "comment",
+      "version": "1.0.0",
+      "fpEnabled": true,
+      "id": "6ymX6iIst",
+      "position": {
+        "x": 576,
+        "y": 204
+      }
+    },
+    {
+      "name": "Audio - Clean - Not able activate command ⚠️",
+      "sourceRepo": "Community",
+      "pluginName": "comment",
+      "version": "1.0.0",
+      "fpEnabled": true,
+      "id": "r_u9PqsCk",
+      "position": {
+        "x": 528,
+        "y": 384
+      }
+    },
+    {
+      "name": "Audio - Clean - Failed to execute command ⚠️",
+      "sourceRepo": "Community",
+      "pluginName": "comment",
+      "version": "1.0.0",
+      "fpEnabled": true,
+      "id": "Pv1WvBBVX",
+      "position": {
+        "x": 360,
+        "y": 408
+      }
+    },
+    {
+      "name": "Go To Flow - Video ➡️",
+      "sourceRepo": "Community",
+      "pluginName": "goToFlow",
+      "version": "2.0.0",
+      "inputsDB": {
+        "flowId": "px3PqFxVL",
+        "pluginId": "2OlpiKQ6y"
+      },
+      "fpEnabled": true,
+      "id": "sBzBAsiuQ",
+      "position": {
+        "x": 900,
+        "y": -252
+      }
+    }
+  ],
+  "flowEdges": [
+    {
+      "source": "XNyyRIFaP",
+      "sourceHandle": "1",
+      "target": "WEwEGrvuy",
+      "targetHandle": null,
+      "id": "rkBg4VJSo"
+    },
+    {
+      "source": "XNyyRIFaP",
+      "sourceHandle": "2",
+      "target": "QEg_6hC3l",
+      "targetHandle": null,
+      "id": "_71J8o_6u"
+    },
+    {
+      "source": "jG9agfHPW",
+      "sourceHandle": "1",
+      "target": "XNyyRIFaP",
+      "targetHandle": null,
+      "id": "YMB0bBn5O"
+    },
+    {
+      "source": "WEwEGrvuy",
+      "sourceHandle": "1",
+      "target": "8GWAQX94H",
+      "targetHandle": null,
+      "id": "Tu7GH_-qM"
+    },
+    {
+      "source": "8GWAQX94H",
+      "sourceHandle": "1",
+      "target": "6FxAs_faO",
+      "targetHandle": null,
+      "id": "tsQVkJCRR"
+    },
+    {
+      "source": "8GWAQX94H",
+      "sourceHandle": "2",
+      "target": "9bnAtGtOQ",
+      "targetHandle": null,
+      "id": "yQejNXs8a"
+    },
+    {
+      "source": "6FxAs_faO",
+      "sourceHandle": "1",
+      "target": "EPWFfbL7J",
+      "targetHandle": null,
+      "id": "d8DZQ8UFI"
+    },
+    {
+      "source": "9bnAtGtOQ",
+      "sourceHandle": "1",
+      "target": "EPWFfbL7J",
+      "targetHandle": null,
+      "id": "k-DeOO9sP"
+    },
+    {
+      "source": "EPWFfbL7J",
+      "sourceHandle": "1",
+      "target": "t7OiparGF",
+      "targetHandle": null,
+      "id": "wirkvxhKP"
+    },
+    {
+      "source": "EPWFfbL7J",
+      "sourceHandle": "2",
+      "target": "5hDaF2VEa",
+      "targetHandle": null,
+      "id": "QXIRU_jH3"
+    },
+    {
+      "source": "t7OiparGF",
+      "sourceHandle": "1",
+      "target": "5_SJWENb0",
+      "targetHandle": null,
+      "id": "GI_5Q-HS2"
+    },
+    {
+      "source": "5_SJWENb0",
+      "sourceHandle": "1",
+      "target": "06NkCtYpa",
+      "targetHandle": null,
+      "id": "GP-MsHszj"
+    },
+    {
+      "source": "-slW-uEjG",
+      "sourceHandle": "1",
+      "target": "IgDBEt27L",
+      "targetHandle": null,
+      "id": "70Z_1ypc6"
+    },
+    {
+      "source": "IgDBEt27L",
+      "sourceHandle": "1",
+      "target": "Ndw7h1SEI",
+      "targetHandle": null,
+      "id": "RPkwYw7SS"
+    },
+    {
+      "source": "06NkCtYpa",
+      "sourceHandle": "1",
+      "target": "-slW-uEjG",
+      "targetHandle": null,
+      "id": "v6TtBJUwt"
+    },
+    {
+      "source": "XNyyRIFaP",
+      "sourceHandle": "err1",
+      "target": "-MOHeegll",
+      "targetHandle": null,
+      "id": "gwZ9_S6kC"
+    },
+    {
+      "source": "-MOHeegll",
+      "sourceHandle": "1",
+      "target": "leIyPExtc",
+      "targetHandle": null,
+      "id": "7F6L2KJoM"
+    },
+    {
+      "source": "8GWAQX94H",
+      "sourceHandle": "err1",
+      "target": "iuXnOAsuD",
+      "targetHandle": null,
+      "id": "jcPXCht38"
+    },
+    {
+      "source": "iuXnOAsuD",
+      "sourceHandle": "1",
+      "target": "Ic3URkBVr",
+      "targetHandle": null,
+      "id": "Nfl6xs3lS"
+    },
+    {
+      "source": "EPWFfbL7J",
+      "sourceHandle": "err1",
+      "target": "6ymX6iIst",
+      "targetHandle": null,
+      "id": "11A7YtyqS"
+    },
+    {
+      "source": "6ymX6iIst",
+      "sourceHandle": "1",
+      "target": "k35xiQzfv",
+      "targetHandle": null,
+      "id": "4qjs3jZgA"
+    },
+    {
+      "source": "5_SJWENb0",
+      "sourceHandle": "err1",
+      "target": "r_u9PqsCk",
+      "targetHandle": null,
+      "id": "sI9Z-nbyB"
+    },
+    {
+      "source": "r_u9PqsCk",
+      "sourceHandle": "1",
+      "target": "p151WJqRK",
+      "targetHandle": null,
+      "id": "JelJk62o4"
+    },
+    {
+      "source": "06NkCtYpa",
+      "sourceHandle": "err1",
+      "target": "Pv1WvBBVX",
+      "targetHandle": null,
+      "id": "iPFSCLWVK"
+    },
+    {
+      "source": "Pv1WvBBVX",
+      "sourceHandle": "1",
+      "target": "h7kuuLmkJ",
+      "targetHandle": null,
+      "id": "cGod56GHo"
+    },
+    {
+      "source": "K02RcF2UK",
+      "sourceHandle": "1",
+      "target": "jG9agfHPW",
+      "targetHandle": null,
+      "id": "Qc7MF0R9x"
+    },
+    {
+      "source": "K02RcF2UK",
+      "sourceHandle": "2",
+      "target": "sBzBAsiuQ",
+      "targetHandle": null,
+      "id": "LjYxieXo-"
+    },
+    {
+      "source": "QEg_6hC3l",
+      "sourceHandle": "1",
+      "target": "leIyPExtc",
+      "targetHandle": null,
+      "id": "lZZYBVKrE"
+    }
+  ],
+  "isUiLocked": false
+}
