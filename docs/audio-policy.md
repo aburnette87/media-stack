@@ -1,11 +1,19 @@
 # Audio policy
 
-Resolve originalLanguage from the matched Radarr movie or Sonarr series. Verify audio tags and titles; Plex labels and video language are insufficient. Normalize aliases before comparison (ell/gre/el = Greek, Radarr ID 20). Preserve Mandarin and Cantonese distinctions where known. Document manual corrections after listening.
+## Implemented and retained
 
-- Prefer existing lossless premium audio. Preserve TrueHD Atmos 7.1 or an existing eight-channel master such as DTS-HD MA. Life retained DTS-HD MA plus two compatibility tracks.
-- English compatibility target: EAC3 5.1 at 640 kb/s and AAC stereo at 256 kb/s when warranted. Respect stereo sources. Reuse suitable tracks. Never manufacture lossless audio from lossy input.
-- Existing HD jobs converted some DTS-HD MA 5.1 to TrueHD 5.1. Stereo premium removal was deferred after The Miniaturist. Do not silently change either rule.
-- Set exactly one default audio track, preferably premium, otherwise the appropriate primary. Three tracks are a common target, not a minimum.
-- Protect original dialogue for movies and regular TV. City of God with Portuguese EAC3 and English subtitles was accepted. Do not require English audio globally.
-- Sonarr-Anime prefers English premium/default, English EAC3 and English AAC when available. Without a dub retain playable original audio and allow passage.
-- Seven channels are not 7.1. Check layout and encoder support before downmixing. Verify the live planner handles seven-channel sources before claiming support.
+- Resolve `originalLanguage` from the matched Radarr movie or Sonarr series after an exact file match. Normalize language aliases, including Greek (ell/gre/el, Radarr ID 20) and separate Mandarin and Cantonese identifiers. Verify tags and titles. Manual overrides are scoped to an exact file and track fingerprint and should follow listening and documentation.
+- The planner selects an existing eight-channel program track first, then an existing TrueHD track. Other eligible lossless sources with at most six channels can be encoded to TrueHD after encoder and layout checks. **Retain stereo TrueHD creation**, as well as the existing multichannel behavior, pending further evaluation. Lossy sources use lossy compatibility codecs.
+- Reuse suitable compatibility tracks. When encoding is warranted, English targets are EAC3 5.1 at 640 kb/s and AAC stereo at 256 kb/s. Compatibility outputs respect the available source channels. The planner makes the first planned track the sole default and blocks plans requiring more than three tracks.
+- Movies and regular TV prefer original-language program audio and can fall back to English when the original is absent. Sonarr-Anime prefers English when available and otherwise uses original-language audio. A plan lacking both English audio and retained English subtitles can still reach content review.
+- The explicit seven-channel copy case is DTS-HD MA with a reported `6.1` layout. Other layouts can block. FFmpeg preflight checks encoder, layout, sample properties, and stream mapping before command activation and execution.
+
+## Operational intent and evaluation
+
+Protect original dialogue and prefer a suitable existing premium track. The current ordering prioritizes eight channels and does not separately score Atmos. Verify a layout before approving resampling or downmixing. Stereo TrueHD merits a separate quality, compatibility, and size comparison before any policy change. Use seven-channel and other atypical sources to extend support only after fixture validation.
+
+Historical examples remain useful for regression design. Life retained DTS-HD MA plus two compatibility tracks. The Miniaturist informed the decision to defer stereo premium removal. City of God with Portuguese EAC3 and English subtitles was accepted.
+
+## Deprecated library variables
+
+`audio_language`, `bitrate_audio`, `bitrate_audio_cutoff`, and `do_audio_encode` are marked for deprecation. They are stored on HD but have no consumer in the five baseline flows. `do_audio_clean` controls entry to the custom Audio path. The planner and resolver implement the bitrates and language policies. Retire the unused records only after compatibility and rollback review and explicit authorization for live configuration changes.

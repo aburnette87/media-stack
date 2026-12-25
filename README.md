@@ -1,13 +1,17 @@
 # Tdarr | Proxmox Cluster
 
-One shared pipeline for seven libraries. Optimize Plex Direct Play on the NVIDIA Shield, Samsung QN90A and Q950A while preserving resolution and the preferred soundtrack. Radarr HD is the production baseline. Radarr UHD is next.
+One shared five-flow pipeline for seven planned libraries. The goal is Plex Direct Play on the NVIDIA Shield, Samsung QN90A, and Q950A while preserving resolution and the preferred soundtrack. Radarr - HD is the production baseline. Radarr - UHD is the next rollout.
 
 Read [operator instructions](AGENTS.md) and [architecture](docs/architecture.md), then the [audio](docs/audio-policy.md), [video](docs/video-policy.md), [subtitle](docs/subtitle-policy.md) and [import](docs/import-policy.md) policies. For interrupted jobs use [recovery](docs/recovery-procedures.md).
 
-## Baseline — 2026-12-25
-Desktop Codex reported Tdarr 2.86.01, one library, 23 active variables and no globals. This handoff combines that report, operator decisions, earlier exports and job outcomes. The older Save File export describes import integration as pending; later journals demonstrate actual Radarr imports. Check the current local exports before editing.
+## Production baseline
 
-## First local task
-Compare tdarr/inventory.md and tdarr/flows/original/ with the live server read-only. Record export dates, flow IDs and hashes. Map each active variable to scope, type, consumer and fallback, redacting secrets. Identify literal HD paths and trace HEVC + HDR through retries and import. Report discrepancies and propose one isolated UHD test. Leave disconnected-node research separate.
+The [implementation audit](docs/implementation-audit.md) records the verified Tdarr 2.86.01 snapshot from 2026-12-25. Radarr - HD was the sole configured library, with 23 library-scoped variable records and no globals. Four of the 23 have no consumer in the five flows and are marked for deprecation. Save File implements Radarr import, JavaScript unmonitoring, and separate verified cleanup.
 
-Before committing, review Git tracking and staged contents. Stage only these documents and reviewed sanitized files. Ignore rules do not untrack existing files.
+- `main` records the production baseline. `feature/uhd-support` is the UHD development branch.
+- [Sanitized baseline flows](tdarr/flows/baseline/) retain flow IDs, graph edges, and jump targets. Their placeholder endpoints and roots require environment-specific configuration before use.
+- `tdarr/flows/original/`, `tdarr/flows/development/`, `tdarr/inventory.md`, and `tdarr/test-fixtures/` are local-only. Use private originals to verify live drift and prepare rollback exports.
+
+## Handoff
+
+[Decisions](docs/decisions.md) records the policies accepted for the handoff. The [roadmap](docs/roadmap.md) sequences development and rollout. Start with a locally tested manager and library path resolver, then wire early video classification and explicit copy/encode decisions into the shared flows. Follow the authorization boundaries in [AGENTS.md](AGENTS.md) before any live write or external push.

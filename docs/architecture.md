@@ -1,18 +1,22 @@
 # Architecture and paths
 
-CT 222 on node2 serves http://192.168.68.222:8265/ . Local GET checks succeeded on 8265 and 8266. Four registrations, three connected. The fourth and 1,079 variable records across 51 unmatched IDs remain under investigation.
+## Production topology
 
-222 alone transcodes with a dedicated guest volume at /srv/tdarr/transcode. Verify its Docker mapping and free space for simultaneous intermediate files. 223 and 224 have small root disks; reserve them for health checks. Budget NAS capacity separately for staging and backups.
+CT 222 hosts the Tdarr server and is reserved exclusively for transcoding work. CTs 223 and 224 are reserved exclusively for health checks. The [audit](implementation-audit.md#implemented-policies) found one GPU transcode slot on CT 222, one CPU health-check slot each on CTs 223 and 224, and zero slots for the opposite role on each container. Verify CT 222's dedicated cache volume binding and space for simultaneous intermediate files before any rollout. Budget shared staging and original-sized backups separately.
+
+Radarr - HD is the sole library confirmed in the audited production configuration. The disconnected registration and unmatched library-variable scopes have separate investigations. Their status does not authorize cleanup.
 
 ## Shared flow responsibilities
-1. Input: eligibility, variables, resolution and HDR classification. Radarr - HD enters here.
-2. Prep: MKV normalization, image removal, stream handling and retries.
-3. Audio: language resolution, inventory, plan, encoder validation and execution.
-4. Video: copy or encode while retaining geometry and dynamic range.
-5. Save File: validate, route exceptions, stage, import and reconcile.
+
+1. **Input** checks file access, pending movie journals, skip records, and the processing marker, then sets flow defaults and classifies resolution. Its current HDR check misses common paths, including MKV.
+2. **Prep** normalizes the container, handles streams and images, and routes bounded retries.
+3. **Audio** resolves original language from the matched manager record, builds a track plan, and preflights and executes the FFmpeg command.
+4. **Video** applies current video and encoder flags, can bypass encoding, and routes encode outcomes to Save File. Class-aware copy and HDR protection are proposed.
+5. **Save File** validates output, records content exceptions or moves output to review/staging, and handles Radarr import, unmonitoring, and verified cleanup. TV and anime paths stage only.
 
 ## Library plan
-Only Radarr HD is confirmed configured. Append the suffix to each root below.
+
+Maintain one shared graph for all seven libraries. Assign each library its own validated configuration and point it to the shared Input flow.
 
 | Manager | Suffixes |
 |---|---|
@@ -20,8 +24,8 @@ Only Radarr HD is confirmed configured. Append the suffix to each root below.
 | Sonarr | tv/hd, tv/uhd, tv/animated |
 | Sonarr-Anime | anime |
 
-Permanent root /media/ corresponds to /srv/shared/media/ on the host. output_dir_done uses /media/transcoded/ and output_dir_review uses /media/transcoded_review/. Preserve relative title and season folders exactly once. The old /media/transcode/ test tree is unrelated.
+## Path contract
 
-Example: /media/movies/uhd/Title/file.mkv stages at /media/transcoded/movies/uhd/Title/file.mkv. Radarr sees /movies/uhd/Title/file.mkv and historically /transcoded/movies/uhd/Title/file.mkv. A mount ending at /transcoded instead changes the latter mapping. Verify with a read-only preview.
+Keep each library's source, cache, done, and review locations explicit. Preserve relative title and season folders exactly once. For example, a worker source under `<worker-source>/movies/uhd/Title/file.mkv` and its staged counterpart under `<worker-done>/movies/uhd/Title/file.mkv` must each map to the exact path seen by Radarr. A different bind-mount boundary can change the Radarr-side path. Verify both views with a read-only preview. Private endpoints and host mount values belong in the local inventory or authorized runtime configuration.
 
-Proposed: configure manager identity, source and stage roots in both namespaces, review and state roots per library. Reuse existing variables. Scope journals by manager and item because numeric IDs can overlap. Animation alone never selects anime policy.
+The live graph currently mixes library output-directory values with fixed manager endpoints and broad movie roots. The proposed resolver will bind the manager instance, its source and staging roots, and the worker's source, cache, done, review, and state roots into one validated context. Use manager and item identity for journals and locks, and retain the library and source identity needed for recovery. Select the anime policy through explicit manager assignment.

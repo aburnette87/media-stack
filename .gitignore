@@ -1,10 +1,19 @@
+# Private Tdarr inventory, raw exports, and unreviewed work
 /tdarr/inventory.md
 /tdarr/flows/original/
 /tdarr/flows/development/
+/tdarr/test-fixtures/
+
+# Reviewed sanitized flow snapshots live in tdarr/flows/baseline/
+
+# Local credentials, media, and recovery material
 .env
 .env.*
+.envrc
 *.key
 *.pem
+*.p12
+*.pfx
 *.log
 *.mkv
 *.mp4
