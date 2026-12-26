@@ -1,19 +1,19 @@
 # Application inventory
 
-Live checks were collected on 2026-12-26 UTC. Endpoints are service URLs before the API path.
+The 2026-12-26 read-only refresh verified all nine APIs. Endpoints in this table are service URLs before the API path.
 
-| Application | Configured endpoint | Installed version | API availability and connectivity | Authentication | Missing |
-| --- | --- | --- | --- | --- | --- |
-| Plex | CT 210, port and base pending | Unknown | Pending | Untested | `PLEX_URL`, `PLEX_TOKEN` |
-| [Radarr](radarr.md) | `http://192.168.68.220:7878/radarr` | 6.4.4.10685 | System status and inventory read | Key accepted | None |
-| [Sonarr](sonarr.md) | `http://192.168.68.220:8989/sonarr` | 4.0.20.3014 | System status and inventory read | Key accepted | None |
-| [Sonarr-Anime](sonarr-anime.md) | `http://192.168.68.220:8990/sonarr-anime` | 4.0.20.3014 | System status and inventory read | Key accepted | None |
-| Prowlarr | `http://192.168.68.220:9696/prowlarr` | Unknown | Ping verified; version and configuration pending | Untested | `PROWLARR_API_KEY` |
-| Overseerr | CT 220, port and base pending | Unknown | Pending | Untested | `OVERSEERR_URL`, `OVERSEERR_API_KEY` |
-| SABnzbd | `http://192.168.68.221:8080` | 5.1.3 | Version read; configuration pending | Untested | `SABNZBD_API_KEY` |
-| [qBittorrent](qbittorrent.md) | `http://192.168.68.221:8090` | 5.2.3 | Version, preferences, categories and speed-limit state read | Read routes accepted without a session; login untested | `QBITTORRENT_USERNAME`, `QBITTORRENT_PASSWORD` for session verification |
-| [Tdarr](../../tdarr/docs/implementation-audit.md) | `http://192.168.68.222:8265` | 2.86.01 | Status and node route read | Node route accepted without a key | None for tested routes |
+| Application | Verified endpoint | Installed version | API and authentication |
+| --- | --- | --- | --- |
+| [Plex](plex.md) | `http://192.168.68.210:32400` | 1.43.4.10903-e5521bd8c | Token accepted for libraries and preferences |
+| [Radarr](radarr.md) | `http://192.168.68.220:7878/radarr` | 6.4.4.10685 | Key accepted and inventory read |
+| [Sonarr](sonarr.md) | `http://192.168.68.220:8989/sonarr` | 4.0.20.3014 | Key accepted and inventory read |
+| [Sonarr-Anime](sonarr-anime.md) | `http://192.168.68.220:8990/sonarr-anime` | 4.0.20.3014 | Key accepted and separate inventory read |
+| [Prowlarr](prowlarr.md) | `http://192.168.68.220:9696/prowlarr` | 2.6.5.5623 | Key accepted and inventory read |
+| [Overseerr](overseerr.md) | `http://192.168.68.220:5055` | 1.35.0 | Key accepted for administrative settings |
+| [SABnzbd](sabnzbd.md) | `http://192.168.68.221:8080` | 5.1.3 | Key accepted for configuration |
+| [qBittorrent](qbittorrent.md) | `http://192.168.68.221:8090` | 5.2.3 | Web API 2.15.1 session established and inventory read |
+| [Tdarr](../../tdarr/docs/implementation-audit.md) | `http://192.168.68.222:8265` | 2.86.01 | Status and node reads succeeded with authentication disabled. The checker omitted the key header. |
 
-The linked Arr Markdown reports are preserved 2026-12-25 snapshots. Fresh Arr results and per-application status files are in the ignored `docs/inventory/local/` directory. The existing private Tdarr inventory remains at `tdarr/inventory.md`. The status and node checks did not re-audit deployed flow configuration.
+No missing configuration was reported for the tested routes. The linked Arr Markdown reports are preserved 2026-12-25 snapshots. Current per-application JSON, including Arr settings and monitoring counts, is under the ignored `docs/inventory/local/` directory. The existing private Tdarr inventory remains at `tdarr/inventory.md`. A scoped live read confirmed the audited HD source, cache, staging and review paths and 23 library variable records. The deployed flow audit remains a dated baseline.
 
-See [local setup and collection commands](../../scripts/README.md) to supply the remaining values and refresh the inventory.
+See [local collection instructions](../../scripts/README.md) and the [filesystem matrix](../architecture.md).

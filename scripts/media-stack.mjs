@@ -56,8 +56,8 @@ function client(base, auth) {
         const cookie = response.headers.getSetCookie()
           .map((entry) => entry.split(';', 1)[0])
           .find((entry) => /^(?:SID|QBIT_SID|QBT_SID_\d+)=[^\s;]+$/.test(entry));
-        if (body.trim() !== 'Ok.' || !cookie) throw new ProbeError('Login rejected or session unavailable');
-        return cookie;
+        if (response.status === 204 || body.trim() === 'Ok.') return cookie;
+        throw new ProbeError('Login rejected');
       }
       if (format === 'text') return body.trim();
       if (format === 'plex' && body.trimStart().startsWith('<')) {
@@ -131,7 +131,10 @@ const wantedPlexPrefs = new Set(('TranscoderQuality TranscoderTempDirectory Tran
   'TranscoderH264BackgroundPreset TranscoderH264OptionsOverride TranscoderToneMapping ' +
   'HardwareAcceleratedCodecs HardwareAcceleratedEncoders HardwareDevicePath DisableVideoTranscoding ' +
   'TranscoderCanOnlyRemuxVideo TranscoderMaxSessions WanTotalMaxUploadRate WanPerStreamMaxUploadRate ' +
-  'autoEmptyTrashOnScan FSEventLibraryUpdates FSEventLibraryPartialScan ScheduledLibraryUpdates ' +
+  'autoEmptyTrashOnScan FSEventLibraryUpdatesEnabled FSEventLibraryPartialScanEnabled ' +
+  'ScheduledLibraryUpdatesEnabled ScheduledLibraryUpdateInterval TranscoderThrottleBuffer ' +
+  'TranscoderVideoResolutionLimit TranscoderHEVCEncoding TranscoderHEVCEncodingMode TranscodeCountLimit ' +
+  'ButlerTaskUpgradeMediaAnalysis ButlerTaskDeepMediaAnalysis GenerateIndexFilesDuringAnalysis LoudnessAnalysisBehavior ' +
   'GenerateBIFBehavior GenerateChapterThumbBehavior GenerateIntroMarkerBehavior GenerateCreditsMarkerBehavior ' +
   'GenerateAdMarkerBehavior GenerateVoiceActivityBehavior GenerateLoudnessBehavior').split(' '));
 const overseerrServices = rows('id name hostname port useSsl baseUrl isDefault is4k activeProfileId activeProfileName activeDirectory activeAnimeProfileId activeAnimeDirectory activeLanguageProfileId activeAnimeLanguageProfileId enableSeasonFolders externalUrl tags animeTags preventSearch');
@@ -144,11 +147,22 @@ async function qbittorrentInventory(read, section, preferences) {
       Object.values(await read('api/v2/torrents/categories'))));
     await section('Alternative speed limits currently active', async () =>
       (await read('api/v2/transfer/speedLimitsMode', { format: 'text' })) === '1');
+    await section('Observed completed download paths', async () => {
+      const completed = await read('api/v2/torrents/info', { query: { filter: 'completed' } });
+      const categories = new Set(['movies', 'tv', 'anime']);
+      const byCategory = Object.groupBy(completed.filter((entry) =>
+        categories.has(entry.category) && typeof entry.save_path === 'string'), (entry) => entry.category);
+      return Object.fromEntries(Object.entries(byCategory).map(([category, entries]) => [category,
+        Object.entries(Object.groupBy(entries, (entry) => entry.save_path))
+          .map(([path, group]) => ({ path, count: group.length })),
+      ]));
+    });
 }
 
 async function probe(app, result, base, collect) {
   const { key } = app;
-  const authValue = env[key + '_API_KEY'];
+  const configuredKey = env[key + '_API_KEY'];
+  const authValue = key === 'TDARR' ? configuredKey?.trim() : configuredKey;
   const headers = key === 'PLEX' ? { 'X-Plex-Token': env.PLEX_TOKEN } :
     authValue && key !== 'SABNZBD' ? { 'X-Api-Key': authValue } : {};
   let read = client(base, headers);
@@ -232,15 +246,20 @@ async function probe(app, result, base, collect) {
   } else if (key === 'QBITTORRENT') {
     headers.Origin = base.origin;
     headers.Referer = base.href;
-    headers.Cookie = await read('api/v2/auth/login', { session: true, form: {
+    const cookie = await read('api/v2/auth/login', { session: true, form: {
       username: env.QBITTORRENT_USERNAME,
       password: env.QBITTORRENT_PASSWORD,
     } });
+    if (cookie) headers.Cookie = cookie;
     const installed = await read('api/v2/app/version', { format: 'text' });
     if (!version(installed)) throw new ProbeError('Unexpected API response');
-    proven('Session login and version verified', installed);
-    if (collect) {
-      const preferences = await read('api/v2/app/preferences').catch(() => undefined);
+    if (cookie) {
+      proven('Session login and version verified', installed);
+      await qbittorrentInventory(read, section);
+    } else {
+      const preferences = await read('api/v2/app/preferences');
+      if (typeof preferences?.save_path !== 'string') throw new ProbeError('Unexpected preferences response');
+      proven('Read access verified without a session; credentials unverified', installed);
       await qbittorrentInventory(read, section, preferences);
     }
   } else {

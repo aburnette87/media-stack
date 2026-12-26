@@ -1,6 +1,6 @@
 # qBittorrent inventory
 
-Read on 2026-12-26 UTC. qBittorrent 5.2.3 reports Web API 2.15.1. Preferences and categories were readable from the operator workstation without a session. Session login remains untested.
+Read on 2026-12-26 UTC. qBittorrent 5.2.3 reports Web API 2.15.1. Session login and authenticated reads were verified. The previous check from this workstation also observed read access without a session.
 
 | Setting | Observed value |
 | --- | --- |
@@ -13,4 +13,4 @@ Read on 2026-12-26 UTC. qBittorrent 5.2.3 reports Web API 2.15.1. Preferences an
 | Completion | Incomplete filename suffix disabled; original torrent layout; external autorun disabled. |
 | Share policies | Ratio limit enabled at 1.0. Seeding and inactive-seeding limits enabled at 1 minute each. Global share-limit action code is 0. Individual torrents can override defaults. |
 
-The API reports configuration. Actual category path resolution, completion behavior, and the backing filesystem need observation of existing completed jobs.
+Three completed anime torrents reported `/downloads/qbittorrent/anime` as their save path. No completed movie or TV torrents were present in the read. The backing filesystem and the effective save paths for movies and TV remain unverified.
