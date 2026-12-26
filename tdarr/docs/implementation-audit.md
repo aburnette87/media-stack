@@ -93,3 +93,9 @@ Keep the marker key/version, guarded path checks, journal phase invariants, and 
 5. **Validate the transaction on disposable media before enabling UHD.** Add isolated SDR AVC and SDR HEVC fixtures, an unsupported HDR fixture that must stop before writes, and a retry/recovery fixture. Use a disposable manager context for preview/import/verification, unmonitor confirmation, cleanup, and a second scan that must skip a completed file without reimport. Then follow the video policy's 3–5 mixed-title rollout. Save private rollback exports and library settings, verify drift before deployment, and stop on bad mappings, pending journals, metadata loss, or unintended encoding. Restore flow/library settings separately from any media recovery.
 
 The audit used read-only Tdarr requests. No flows were run and no media, queue, deployment, or configuration changes were made.
+
+## 2026-12-26 follow-up: Drive (2011)
+
+Tdarr job `bYaXl2c3n` still pointed to the TRiToN release after Radarr replaced it with the Open Matte faBR release (movie `62`, file `3202`). Input node `skipInput1` received `ENOENT` from the source file check. Output `3` reached `skipInputErr` before FFmpeg or import ran.
+
+Tdarr's index showed only the old release. A read-only probe of the current file confirmed 1920×1080 AVC and a byte count matching Radarr. A one-file folder-watcher scan in Radarr - HD indexed the replacement and put it in the transcode queue. The missing-source guard behaved as designed, so the incident required a targeted index update.
