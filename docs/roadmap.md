@@ -1,6 +1,6 @@
 # Media Stack roadmap
 
-1. Reconcile the reported `/srv/shared/downloads/` and `/srv/shared/media/` paths with Proxmox guest mounts and NAS storage identities.
+1. Review CT 220 root usage and validate UHD subpaths against the verified Proxmox mount map. Check Plex's visibility into staging in an isolated import fixture.
 2. Implement the shared Tdarr manager and library path resolver using disposable fixtures. Validate HD behavior and explicit instance selection.
 3. Add the early UHD program-video classification and copy/encode gate. Validate SDR AVC, SDR HEVC, and HDR10 HEVC, and hold ambiguous or unsupported HDR before processing.
 4. Verify the full UHD path in isolation, including import identity, recovery, second-scan behavior, and Plex playback. Seek explicit authorization before production rollout.
