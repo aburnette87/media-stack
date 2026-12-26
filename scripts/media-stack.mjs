@@ -121,7 +121,6 @@ const apps = [
     ['Synchronization profiles', 'appprofile', rows('id name enableRss enableAutomaticSearch enableInteractiveSearch minimumSeeders')],
     ['Health warning types', 'health', rows('source type')],
   ] },
-  { name: 'Overseerr', key: 'OVERSEERR', credentials: ['API_KEY'] },
   { name: 'SABnzbd', key: 'SABNZBD', credentials: ['API_KEY'] },
   { name: 'qBittorrent', key: 'QBITTORRENT', credentials: ['USERNAME', 'PASSWORD'] },
   { name: 'Tdarr', key: 'TDARR', credentials: [] },
@@ -137,7 +136,6 @@ const wantedPlexPrefs = new Set(('TranscoderQuality TranscoderTempDirectory Tran
   'ButlerTaskUpgradeMediaAnalysis ButlerTaskDeepMediaAnalysis GenerateIndexFilesDuringAnalysis LoudnessAnalysisBehavior ' +
   'GenerateBIFBehavior GenerateChapterThumbBehavior GenerateIntroMarkerBehavior GenerateCreditsMarkerBehavior ' +
   'GenerateAdMarkerBehavior GenerateVoiceActivityBehavior GenerateLoudnessBehavior').split(' '));
-const overseerrServices = rows('id name hostname port useSsl baseUrl isDefault is4k activeProfileId activeProfileName activeDirectory activeAnimeProfileId activeAnimeDirectory activeLanguageProfileId activeAnimeLanguageProfileId enableSeasonFolders externalUrl tags animeTags preventSearch');
 
 async function qbittorrentInventory(read, section, preferences) {
     await section('Web API version', async () => version(await read('api/v2/app/webapiVersion', { format: 'text' })));
@@ -209,23 +207,6 @@ async function probe(app, result, base, collect) {
       const prefs = checkedJson(await plex(':/prefs'), 'Setting');
       return rows('id value default type')(prefs.filter((pref) => wantedPlexPrefs.has(pref.id)));
     });
-  } else if (key === 'OVERSEERR') {
-    const status = await read('api/v1/status');
-    if (!version(status?.version)) throw new ProbeError('Unexpected API response');
-    result.version = version(status.version);
-    result.api = 'Available';
-    const main = await read('api/v1/settings/main');
-    if (!main || !Object.hasOwn(main, 'defaultPermissions')) throw new ProbeError('Unexpected API response');
-    proven('Key accepted by admin settings', status.version);
-    await section('Request policy and default permission bitmask', () => fields(main,
-      'defaultPermissions localLogin plexLogin newPlexLogin mediaRequestLimit movieRequestLimit seriesRequestLimit'));
-    for (const service of ['radarr', 'sonarr']) {
-      await section(service + ' service defaults, profiles and root folders', async () =>
-        overseerrServices(await read('api/v1/settings/' + service)));
-    }
-    await section('Plex integration', async () => fields(await read('api/v1/settings/plex'),
-      'name ip port useSsl libraries').libraries?.map((entry) => fields(entry, 'id name enabled type')) ?? []);
-    await section('Plex connection', async () => fields(await read('api/v1/settings/plex'), 'name ip port useSsl'));
   } else if (key === 'SABNZBD') {
     const api = async (mode, query = {}) => {
       const data = await read('api', { query: { mode, output: 'json', apikey: authValue, ...query } });

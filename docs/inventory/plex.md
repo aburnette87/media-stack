@@ -13,5 +13,3 @@ Read on 2026-12-26 from Plex Media Server 1.43.4.10903-e5521bd8c. Section IDs an
 - Transcoder cache is `/transcode`. Hardware decode and encode are enabled, a device is selected, and tone mapping is enabled. Server-side HEVC encoding is disabled. The configured WAN upload caps are 937,000 total and 0 per stream in the API units.
 - Filesystem-triggered and partial library scans are enabled. Periodic library scanning is disabled.
 - Intro, credits, and chapter thumbnail generation are configured for ASAP. Video preview thumbnails, ad markers, and loudness analysis are set to never. The scheduled upgrade and deep media analysis tasks are enabled.
-
-Overseerr targets this Plex identity. Its enabled section IDs are absent from this server's current section list. See [Overseerr inventory](overseerr.md).

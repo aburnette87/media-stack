@@ -1,6 +1,6 @@
 # Application inventory
 
-The 2026-12-26 read-only refresh verified all nine APIs. Endpoints in this table are service URLs before the API path.
+The 2026-12-26 read-only refresh verified all eight APIs. Endpoints in this table are service URLs before the API path.
 
 | Application | Verified endpoint | Installed version | API and authentication |
 | --- | --- | --- | --- |
@@ -9,7 +9,6 @@ The 2026-12-26 read-only refresh verified all nine APIs. Endpoints in this table
 | [Sonarr](sonarr.md) | `http://192.168.68.220:8989/sonarr` | 4.0.20.3014 | Key accepted and inventory read |
 | [Sonarr-Anime](sonarr-anime.md) | `http://192.168.68.220:8990/sonarr-anime` | 4.0.20.3014 | Key accepted and separate inventory read |
 | [Prowlarr](prowlarr.md) | `http://192.168.68.220:9696/prowlarr` | 2.6.5.5623 | Key accepted and inventory read |
-| [Overseerr](overseerr.md) | `http://192.168.68.220:5055` | 1.35.0 | Key accepted for administrative settings |
 | [SABnzbd](sabnzbd.md) | `http://192.168.68.221:8080` | 5.1.3 | Key accepted for configuration |
 | [qBittorrent](qbittorrent.md) | `http://192.168.68.221:8090` | 5.2.3 | Web API 2.15.1 session established and inventory read |
 | [Tdarr](../../tdarr/docs/implementation-audit.md) | `http://192.168.68.222:8265` | 2.86.01 | Status and node reads succeeded with authentication disabled. The checker omitted the key header. |

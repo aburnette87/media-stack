@@ -12,7 +12,7 @@ This repository manages development, diagnostics, and operating documentation fo
 | Guest | Host | Applications |
 | --- | --- | --- |
 | CT 210 | 192.168.68.210 | [Plex](plex/) |
-| CT 220 | 192.168.68.220 | [Radarr](radarr/), [Sonarr](sonarr/), [Sonarr-Anime](sonarr-anime/), [Prowlarr](prowlarr/), [Overseerr](overseerr/) |
+| CT 220 | 192.168.68.220 | [Radarr](radarr/), [Sonarr](sonarr/), [Sonarr-Anime](sonarr-anime/), [Prowlarr](prowlarr/) |
 | CT 221 | 192.168.68.221 | [SABnzbd](sabnzbd/), [qBittorrent](qbittorrent/) |
 | CT 222 | 192.168.68.222 | [Tdarr](tdarr/), transcode work only |
 | CT 223 and CT 224 | See private Tdarr inventory | Tdarr health checks only |
