@@ -6,5 +6,8 @@
 | Keep one root environment file and collect inventories through scoped read operations. | Preserve existing authentication and allow each application to be verified independently. |
 | Keep freshly generated inventories local by default. | They can contain private path mappings. Review and sanitize any evidence promoted to tracked documents. |
 | Preserve the existing Tdarr decision log and evidence with the application. | The recorded baseline and approved behavior remain the reference for UHD development. |
+| Use GitHub `origin/main` as the authoritative baseline for approved project content. | One reviewed history covers project definitions, scripts, sanitized configurations, and documentation. Live systems remain authoritative for observed runtime state. |
+| Use one development branch and PR per independent change, with Andrew reviewing and merging. | Keep validation, review, and any follow-up commits together. Standing authorization covers development branch pushes and PR creation on the designated repository. |
+| Report production drift and propose changes through a PR. | Repository approval and production deployment are separate decisions. Preserve private originals and recovery evidence for authorized operations. |
 
 See the [Tdarr decision log](../tdarr/docs/decisions.md) for flow and production policy.

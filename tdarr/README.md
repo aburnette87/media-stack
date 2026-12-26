@@ -8,10 +8,10 @@ Read [operator instructions](AGENTS.md) and [architecture](docs/architecture.md)
 
 The [implementation audit](docs/implementation-audit.md) records the verified Tdarr 2.86.01 snapshot from 2026-12-25. Radarr - HD was the sole configured library, with 23 library-scoped variable records and no globals. Four of the 23 have no consumer in the five flows and are marked for deprecation. Save File implements Radarr import, JavaScript unmonitoring, and separate verified cleanup.
 
-- `main` records the production baseline. `feature/uhd-support` is the UHD development branch.
+- GitHub `main` records the approved Tdarr baseline. Start each independent change from the latest `origin/main` under the [repository Git workflow](../docs/git-workflow.md).
 - [Sanitized baseline flows](flows/baseline/) retain flow IDs, graph edges, and jump targets. Their placeholder endpoints and roots require environment-specific configuration before use.
 - `tdarr/flows/original/`, `tdarr/flows/development/`, `tdarr/inventory.md`, and `tdarr/test-fixtures/` are local-only. Use private originals to verify live drift and prepare rollback exports.
 
 ## Handoff
 
-[Decisions](docs/decisions.md) records the policies accepted for the handoff. The [roadmap](docs/roadmap.md) sequences development and rollout. Start with a locally tested manager and library path resolver, then wire early video classification and explicit copy/encode decisions into the shared flows. Follow the authorization boundaries in [AGENTS.md](AGENTS.md) before any live write or external push.
+[Decisions](docs/decisions.md) records the policies accepted for the handoff. The [roadmap](docs/roadmap.md) sequences development and rollout. Start with a locally tested manager and library path resolver, then wire early video classification and explicit copy/encode decisions into the shared flows. Follow the [operating permissions](../docs/permissions.md) for live writes and repository operations.
