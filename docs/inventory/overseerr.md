@@ -10,4 +10,4 @@ Read on 2026-12-26 from Overseerr 1.35.0. Local login and new Plex login are ena
 
 All three entries have the 4K flag disabled and allow searches. The profile IDs resolve in their respective managers. Regular Sonarr does not expose `/tv` as a configured root through its root-folder API. Its configured TV roots are the HD and UHD subdirectories in the standard and hidden namespaces.
 
-Overseerr's Plex identity, host and port match the Plex endpoint checked. Overseerr enables library IDs 1, 2, and 3. None appears in the current Plex library inventory. Availability synchronization and the intended default for standard TV should be verified before changing settings.
+Overseerr's Plex identity, host and port match the Plex endpoint checked. Overseerr enables library IDs 1, 2, and 3. None appears in the current Plex library inventory. These settings may affect availability and routing for requests made through Overseerr. The operator rarely uses Overseerr, so investigation is deferred until the request workflow becomes relevant.
