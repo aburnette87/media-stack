@@ -3600,13 +3600,30 @@
         "y": -3348
       },
       "fpEnabled": true
+    },
+    {
+      "name": "UHD - Bypass all video encoders for planned copies",
+      "sourceRepo": "Community",
+      "pluginName": "checkFlowVariable",
+      "version": "1.0.0",
+      "inputsDB": {
+        "variable": "{{{args.variables.user.uhd_video_copy}}}",
+        "value": "true",
+        "condition": "=="
+      },
+      "fpEnabled": true,
+      "id": "uhdCopy001",
+      "position": {
+        "x": 460,
+        "y": 300
+      }
     }
   ],
   "flowEdges": [
     {
       "source": "2OlpiKQ6y",
       "sourceHandle": "1",
-      "target": "Aau4aHpE1",
+      "target": "uhdCopy001",
       "targetHandle": null,
       "id": "X3R2vFEUn"
     },
@@ -5996,6 +6013,20 @@
       "target": "mZGhkFE_A",
       "targetHandle": null,
       "id": "8hnKYpGzb"
+    },
+    {
+      "source": "uhdCopy001",
+      "sourceHandle": "1",
+      "target": "JvxGMuVXd",
+      "targetHandle": null,
+      "id": "uhdCopyYes"
+    },
+    {
+      "source": "uhdCopy001",
+      "sourceHandle": "2",
+      "target": "Aau4aHpE1",
+      "targetHandle": null,
+      "id": "uhdCopyNo1"
     }
   ],
   "isUiLocked": false
