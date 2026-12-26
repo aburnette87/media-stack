@@ -1,6 +1,6 @@
 # Tdarr development roadmap
 
-The [implementation audit](implementation-audit.md) establishes the production behavior. The [decision log](decisions.md) establishes the handoff policy. Work through the stages below on feature branches. Test with synthetic fixtures and disposable manager contexts. Each production deployment, live configuration change, job start or requeue, media replacement or deletion, recovery modification, and external push requires explicit authorization under [AGENTS.md](../AGENTS.md).
+The [implementation audit](implementation-audit.md) records observed production behavior. The [decision log](decisions.md) establishes the handoff policy. Follow the [repository Git workflow](../../docs/git-workflow.md) for each independent change. Test with synthetic fixtures and disposable manager contexts. Each production deployment, live configuration change, job start or requeue, media replacement or deletion, and recovery modification requires explicit authorization under the [operating permissions](../../docs/permissions.md).
 
 ## 1. Shared manager and library path configuration
 

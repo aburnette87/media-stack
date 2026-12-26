@@ -5,3 +5,14 @@ Read [README.md](README.md), [operating permissions](docs/permissions.md), and t
 Read [Tdarr working instructions](tdarr/AGENTS.md) and [the implementation audit](tdarr/docs/implementation-audit.md) before changing flows. Preserve CT 222 for transcodes, CTs 223 and 224 for health checks, and the shared five-flow graph for seven planned libraries. UHD remains the next major development milestone. Protect production media, backups, journals, and recovery evidence.
 
 The [permission register](docs/permissions.md) defines allowed operations across all applications. Determine whether an API operation changes state by its effect, regardless of HTTP method.
+
+## Mandatory Git workflow
+
+- Use [aburnette87/media-stack](https://github.com/aburnette87/media-stack) and its GitHub `main` branch (`origin/main`) as the authoritative baseline for approved project content.
+- Fetch `origin` before each new development task. Create a new, uniquely named branch from the latest `origin/main` for each independent change and use a dedicated worktree wherever practical. Use a lowercase, hyphen-separated description under `feature/`, `fix/`, `refactor/`, `docs/`, `chore/`, `test/`, or `ci/`. Never reuse a merged branch. Read-only investigations that produce no repository changes need no branch or pull request.
+- Never develop, commit, or push directly on `main`. Keep unrelated changes in separate branches and pull requests. Validate changes, review the staged diff, and use Conventional Commits.
+- Push each completed development branch to `origin`, open a pull request targeting `main`, and provide its URL. If work is incomplete or blocked after edits, open a draft PR when the changes are safe to publish and list the completed work and outstanding issues. Address revisions with additional commits on the same PR branch.
+- Wait for Andrew to personally review and merge every PR. Never approve or merge on his behalf, enable automatic merging, bypass GitHub protections or rulesets, force-push, or rewrite published history.
+- After confirming a PR merged, synchronize clean local `main` only by fast-forward when safe. Remove completed worktrees and local branches only after verifying the merge, a clean working state, and no unpublished work. Never delete unmerged branches or worktrees with uncommitted changes without explicit authorization.
+
+See the [Git workflow](docs/git-workflow.md) for review, configuration drift, and cleanup procedures.
