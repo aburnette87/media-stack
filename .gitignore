@@ -9,6 +9,7 @@
 # Local credentials, media, and recovery material
 .env
 .env.*
+!/.env.example
 .envrc
 *.key
 *.pem
@@ -19,3 +20,6 @@
 *.mp4
 *.zip
 .tdarr-*/
+
+# Local, sanitized API snapshots may contain private deployment mappings
+/docs/inventory/local/

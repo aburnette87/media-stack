@@ -1,17 +1,20 @@
-# Tdarr | Proxmox Cluster
+# Media Stack
 
-One shared five-flow pipeline for seven planned libraries. The goal is Plex Direct Play on the NVIDIA Shield, Samsung QN90A, and Q950A while preserving resolution and the preferred soundtrack. Radarr - HD is the production baseline. Radarr - UHD is the next rollout.
+This repository manages development, diagnostics, and operating documentation for the Proxmox media stack.
 
-Read [operator instructions](AGENTS.md) and [architecture](docs/architecture.md), then the [audio](docs/audio-policy.md), [video](docs/video-policy.md), [subtitle](docs/subtitle-policy.md) and [import](docs/import-policy.md) policies. For interrupted jobs use [recovery](docs/recovery-procedures.md).
+- [Architecture and filesystem mapping](docs/architecture.md)
+- [Connectivity and endpoint inventory](docs/inventory/README.md)
+- [Local credentials and API commands](scripts/README.md)
+- [Operating permissions](docs/permissions.md), [decisions](docs/decisions.md), and [roadmap](docs/roadmap.md)
+- [Tdarr pipeline and production baseline](tdarr/README.md)
+- [Shared policies](docs/policies/README.md) and [troubleshooting](docs/troubleshooting/README.md)
 
-## Production baseline
+| Guest | Host | Applications |
+| --- | --- | --- |
+| CT 210 | 192.168.68.210 | [Plex](plex/) |
+| CT 220 | 192.168.68.220 | [Radarr](radarr/), [Sonarr](sonarr/), [Sonarr-Anime](sonarr-anime/), [Prowlarr](prowlarr/), [Overseerr](overseerr/) |
+| CT 221 | 192.168.68.221 | [SABnzbd](sabnzbd/), [qBittorrent](qbittorrent/) |
+| CT 222 | 192.168.68.222 | [Tdarr](tdarr/), transcode work only |
+| CT 223 and CT 224 | See private Tdarr inventory | Tdarr health checks only |
 
-The [implementation audit](docs/implementation-audit.md) records the verified Tdarr 2.86.01 snapshot from 2026-12-25. Radarr - HD was the sole configured library, with 23 library-scoped variable records and no globals. Four of the 23 have no consumer in the five flows and are marked for deprecation. Save File implements Radarr import, JavaScript unmonitoring, and separate verified cleanup.
-
-- `main` records the production baseline. `feature/uhd-support` is the UHD development branch.
-- [Sanitized baseline flows](tdarr/flows/baseline/) retain flow IDs, graph edges, and jump targets. Their placeholder endpoints and roots require environment-specific configuration before use.
-- `tdarr/flows/original/`, `tdarr/flows/development/`, `tdarr/inventory.md`, and `tdarr/test-fixtures/` are local-only. Use private originals to verify live drift and prepare rollback exports.
-
-## Handoff
-
-[Decisions](docs/decisions.md) records the policies accepted for the handoff. The [roadmap](docs/roadmap.md) sequences development and rollout. Start with a locally tested manager and library path resolver, then wire early video classification and explicit copy/encode decisions into the shared flows. Follow the authorization boundaries in [AGENTS.md](AGENTS.md) before any live write or external push.
+Run `node scripts/media-stack.mjs` from the checkout to check connectivity. Add `--inventory` for sanitized local snapshots. The detailed Tdarr implementation audit and production policies live in [tdarr/docs](tdarr/docs/).
