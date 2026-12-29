@@ -72,15 +72,21 @@ module.exports = async (args) => {
       ['hevc', 'h264'].includes(video.codec_name),
       'Unsupported UHD video codec',
     );
+    const sideData = (video.side_data_list || []).map((s) =>
+      String(s.side_data_type || ''),
+    );
+    const streamHdr10Plus = 'HDR Dynamic Metadata SMPTE2094-40 (HDR10+)';
     check(
-      !/dovi|dolby|dynamic hdr|hdr10\+/i.test(
-        JSON.stringify(video.side_data_list || []),
+      !sideData.some(
+        (type) =>
+          type !== streamHdr10Plus &&
+          /dovi|dolby|dynamic hdr|hdr dynamic|hdr10\+/i.test(type),
       ) && !/^(dvhe|dvh1|dvav|dva1)$/i.test(video.codec_tag_string || ''),
-      'Dolby Vision or dynamic HDR requires review',
+      'Dolby Vision or unsupported dynamic HDR requires review',
     );
 
     // Examine metadata NAL units throughout the file without decoding the picture.
-    // Registered T.35 payloads other than standard GA94 captions are held.
+    // Allow standard GA94 captions and recognized HDR10+ only.
     tool = 'ffmpeg metadata inspection';
     const hevc = video.codec_name === 'hevc';
     const format = hevc ? 'hevc' : 'h264';
@@ -124,6 +130,9 @@ module.exports = async (args) => {
       (video.side_data_list || []).some(
         (s) => s.side_data_type === 'Content light level metadata',
       );
+    // CTA-861 HDR10+: country B5, provider 003C, oriented code 0001, application 4, version 1.
+    const hdr10PlusHeader = '\xb5\x00\x3c\x00\x01\x04\x01';
+    let hdr10Plus = false;
     for (const nal of annexB.slice(1)) {
       const headerSize = hevc ? 2 : 1;
       check(nal.length > headerSize, 'Malformed video metadata NAL unit');
@@ -155,11 +164,20 @@ module.exports = async (args) => {
         check(offset + size <= rbsp.length, 'Truncated video metadata payload');
         const payload = rbsp.slice(offset, offset + size);
         offset += size;
-        if (payloadType === 4)
-          check(
-            payload.startsWith('\xb5\x00\x31GA94\x03'),
-            'Dynamic HDR or unknown registered video metadata requires review',
+        if (payloadType === 4 && !payload.startsWith('\xb5\x00\x31GA94\x03')) {
+          const header = Buffer.from(payload.slice(0, 7), 'latin1').toString(
+            'hex',
           );
+          check(
+            hevc && payload.startsWith(hdr10PlusHeader),
+            'Unsupported ITU-T T.35 header: ' + header,
+          );
+          check(
+            payload.length >= 22 && payload.charCodeAt(7) >> 6 > 0,
+            'Truncated or invalid HDR10+ payload',
+          );
+          hdr10Plus = true;
+        }
         check(
           payloadType !== 147,
           'Alternative transfer signaling requires review',
@@ -176,6 +194,11 @@ module.exports = async (args) => {
       video.color_space === 'bt2020nc' &&
       video.pix_fmt === 'yuv420p10le' &&
       mastering;
+    check(
+      !sideData.includes(streamHdr10Plus) || hdr10Plus,
+      'Expected in-band HDR10+ payload',
+    );
+    check(!hdr10Plus || hdr10, 'HDR10+ requires a supported HDR10 base layer');
     const sdr =
       !hdrMetadata &&
       ['bt709', 'smpte170m', 'bt470bg', 'iec61966-2-1'].includes(
@@ -194,7 +217,7 @@ module.exports = async (args) => {
       source,
       fingerprint,
       mode,
-      classification: hdr10 ? 'HDR10' : 'SDR',
+      classification: hdr10Plus ? 'HDR10+' : hdr10 ? 'HDR10' : 'SDR',
     };
     user.uhd_video_copy = String(mode === 'copy');
     args.jobLog(

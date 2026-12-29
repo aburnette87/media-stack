@@ -31,7 +31,8 @@ Save File checks copied HEVC codec parameters, color and geometry, and every vid
 | SDR AVC | Isolated HEVC encode. Compare motion, grain, and dark scenes. |
 | SDR HEVC | Prefer video copy; confirm no unintended encode. |
 | HDR10 HEVC | Copy first. Compare bit depth, primaries, transfer, matrix, and available mastering and light metadata. |
-| Dolby Vision, HDR10+, hybrid or unknown HDR | Hold before Prep or writes until the classification, profile, layers, metadata, and playback are verified. |
+| HDR10+ HEVC | Copy only for in-band SMPTE ST 2094-40 application 4 version 1 with a supported HDR10 base. Require exact video packet coverage and unchanged codec parameters. |
+| Dolby Vision, layered video, or unknown HDR | Hold before Prep or writes until the classification, profile, layers, metadata, and playback are verified. |
 
 Record source/output duration, frame count, streams, language, flags, and marker. For copy paths compare video packet hashes and timestamps. Verify playback, A/V sync, and seeking on the Plex chain in addition to software checks.
 

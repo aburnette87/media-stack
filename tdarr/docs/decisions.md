@@ -21,3 +21,7 @@ The audit matched all five exports to Tdarr 2.86.01 and confirmed Radarr - HD as
 | Deprecate four unconsumed library variables. | `audio_language`, `bitrate_audio`, `bitrate_audio_cutoff`, and `do_audio_encode` appear configurable but have no consumer in the baseline graph. | Treat the keys as deprecated and leave stored values in place until an authorized cleanup. Check compatibility and rollback before removal. |
 
 The maintenance assistant may perform read-only service, filesystem, and media inspection and local development, testing, documentation, and Git work. Explicit authorization governs production deploys, live configuration changes, job starts and requeues, media replacements and deletions, recovery modifications, and Git pushes. The full boundaries are in [AGENTS.md](../AGENTS.md).
+
+## 2026-12-29 — HDR10+ stream copy
+
+Allow in-band SMPTE ST 2094-40 application 4 version 1 on a supported UHD HDR10 HEVC base. The dynamic metadata rides in the video packets. Require unchanged packet bytes, timing, and codec parameters before staging. Continue to hold Dolby Vision, layered video, and unrecognized registered HDR metadata.
