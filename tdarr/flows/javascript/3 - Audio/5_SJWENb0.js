@@ -22,6 +22,7 @@ module.exports = async (args) => {
   const user = (args.variables || {}).user || {};
   const preview = user.audio_command_preview;
   const plan = user.audio_plan;
+  const inv = user.audio_inventory;
   const file = args.inputFileObj;
 
   const sourceFile = String(
@@ -83,6 +84,22 @@ module.exports = async (args) => {
   ) {
     throw new Error(
       'Original library file is inside the job-cache directory. Check the cache configuration.',
+    );
+  }
+
+  const workingFileIdentity = (filename) => {
+    const { dev, ino, size, mtimeNs, ctimeNs } = require('fs').statSync(
+      filename,
+      { bigint: true },
+    );
+    return [dev, ino, size, mtimeNs, ctimeNs].join(':');
+  };
+  if (
+    inv?.dtsProbeFileIdentity &&
+    workingFileIdentity(file._id) !== inv.dtsProbeFileIdentity
+  ) {
+    throw new Error(
+      'Working file changed since the DTS probe. Run inventory again.',
     );
   }
 

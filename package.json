@@ -13,7 +13,7 @@
     "validate:markdown": "node scripts/validation/validate.mjs markdown",
     "tdarr:js:generate": "node scripts/tdarr/sync-custom-functions.mjs generate",
     "tdarr:js:check": "node scripts/tdarr/sync-custom-functions.mjs check",
-    "tdarr:js:test": "node --test scripts/tdarr/sync-custom-functions.test.mjs",
+    "tdarr:js:test": "node --test scripts/tdarr/*.test.mjs",
     "test": "node --test scripts/validation/validation.test.mjs"
   },
   "devDependencies": {
