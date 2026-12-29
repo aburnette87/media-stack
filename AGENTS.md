@@ -8,6 +8,8 @@ Regenerate the [JavaScript review files](tdarr/flows/javascript/README.md) whene
 
 The [permission register](docs/permissions.md) defines allowed operations across all applications. Determine whether an API operation changes state by its effect, regardless of HTTP method.
 
+- Every authorized Tdarr flow deployment must use the [deployment tooling](tdarr/deployment/README.md) to record its source and verify the live flows. GitHub merges do not update deployment state.
+
 ## Mandatory Git workflow
 
 - Use [aburnette87/media-stack](https://github.com/aburnette87/media-stack) and its GitHub `main` branch (`origin/main`) as the authoritative baseline for approved project content.

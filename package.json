@@ -18,6 +18,7 @@
   },
   "devDependencies": {
     "github-slugger": "2.0.0",
+    "jsdom": "31.3.0",
     "markdownlint": "0.42.2",
     "prettier": "3.8.1",
     "remark-gfm": "4.0.1",
