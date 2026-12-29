@@ -70,3 +70,19 @@ test('HDR10+ holds if paired with HLG or a Dolby Vision NAL unit', async () => {
   assert.equal(hybrid.outputNumber, 2);
   assert.match(hybrid.logs.at(-1), /Dolby Vision or layered video/);
 });
+
+test('Prep bypasses the in-place statistics tagger when UHD video will be copied', () => {
+  const prep = JSON.parse(fs.readFileSync(
+    new URL('../../tdarr/flows/baseline/2 - Prep.json', import.meta.url), 'utf8',
+  ));
+  const destinations = source => Object.fromEntries(prep.flowEdges
+    .filter(edge => edge.source === source).map(edge => [edge.sourceHandle, edge.target]));
+  const gate = prep.flowPlugins.find(plugin => plugin.id === 'uhdPrepTag');
+  assert.equal(gate.pluginName, 'checkFlowVariable');
+  assert.deepEqual(gate.inputsDB, {
+    variable: '{{{args.variables.user.uhd_video_copy}}}', value: 'true', condition: '==',
+  });
+  assert.equal(destinations('AZnEHlAaQ')['1'], gate.id);
+  assert.equal(prep.flowPlugins.find(plugin => plugin.id === destinations(gate.id)['2']).pluginName, 'runMkvPropEdit');
+  assert.equal(destinations(gate.id)['1'], 'wpTkxtpa6');
+});

@@ -24,6 +24,8 @@ The development flow classifies the program stream under the UHD movie root befo
 
 Save File checks copied HEVC codec parameters, color and geometry, and every video packet's hash, duration, and relative presentation time before review or staging. A changed file or an unverifiable comparison stops the job. This check can also hold a remux whose container changes codec parameters or time precision. SDR AVC continues through the existing Video settings.
 
+The UHD video-copy path skips Prep's in-place Matroska track-statistics update. Other Prep operations continue through the existing working-file path.
+
 ## UHD validation and rollout
 
 | Input | First test |
