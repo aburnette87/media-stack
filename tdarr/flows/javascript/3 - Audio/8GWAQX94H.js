@@ -62,6 +62,22 @@ module.exports = async (args) => {
     );
   }
 
+  const workingFileIdentity = (filename) => {
+    const { dev, ino, size, mtimeNs, ctimeNs } = require('fs').statSync(
+      filename,
+      { bigint: true },
+    );
+    return [dev, ino, size, mtimeNs, ctimeNs].join(':');
+  };
+  if (
+    inv.dtsProbeFileIdentity &&
+    workingFileIdentity(file._id) !== inv.dtsProbeFileIdentity
+  ) {
+    throw new Error(
+      'Working file changed since the DTS probe. Run inventory again.',
+    );
+  }
+
   const indexed = new Map(streams.map((s) => [s.index, s]));
   const recorded = [...inv.audio, ...inv.subtitles];
 
@@ -77,7 +93,29 @@ module.exports = async (args) => {
   }
 
   for (const s of recorded) {
-    const actual = indexed.get(s.inputStreamIndex);
+    let actual = indexed.get(s.inputStreamIndex);
+    if (s.verifiedDts && actual) {
+      const probe = s.verifiedDts;
+      const conflict = Object.entries(probe).some(([field, value]) => {
+        const observed = actual[field];
+        const present =
+          field === 'bits_per_raw_sample'
+            ? Number(observed) > 0
+            : text(observed) !== '';
+        return present && text(observed) !== text(value);
+      });
+      if (
+        !inv.dtsProbeFileIdentity ||
+        conflict ||
+        Number(actual.sample_rate) !== s.sampleRate
+      ) {
+        throw new Error(
+          `DTS probe metadata changed at stream ${s.inputStreamIndex}. Run inventory again.`,
+        );
+      }
+      // A fresh Tdarr scan can omit fields that the longer probe verified.
+      actual = { ...actual, ...probe };
+    }
     const tags = Object.fromEntries(
       Object.entries((actual || {}).tags || {}).map(([k, v]) => [
         k.toLowerCase(),

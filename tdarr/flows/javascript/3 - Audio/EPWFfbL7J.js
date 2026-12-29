@@ -71,6 +71,22 @@ module.exports = async (args) => {
     'Help-query preflight only; no source decoding or encoding has been tested on this worker.',
   ];
 
+  const workingFileIdentity = (filename) => {
+    const { dev, ino, size, mtimeNs, ctimeNs } = require('fs').statSync(
+      filename,
+      { bigint: true },
+    );
+    return [dev, ino, size, mtimeNs, ctimeNs].join(':');
+  };
+  if (
+    inv.dtsProbeFileIdentity &&
+    workingFileIdentity(file._id) !== inv.dtsProbeFileIdentity
+  ) {
+    throw new Error(
+      'Working file changed since the DTS probe. Run inventory again.',
+    );
+  }
+
   const byIndex = new Map(streams.map((s) => [s.index, s]));
   const records = [...inv.audio, ...inv.subtitles];
 
@@ -82,7 +98,30 @@ module.exports = async (args) => {
   }
 
   for (const r of records) {
-    const s = byIndex.get(r.inputStreamIndex);
+    let s = byIndex.get(r.inputStreamIndex);
+    if (r.verifiedDts && s) {
+      const probe = r.verifiedDts;
+      const conflict = Object.entries(probe).some(([field, value]) => {
+        const observed = s[field];
+        const present =
+          field === 'bits_per_raw_sample'
+            ? Number(observed) > 0
+            : text(observed) !== '';
+        return present && text(observed) !== text(value);
+      });
+      if (
+        !inv.dtsProbeFileIdentity ||
+        conflict ||
+        Number(s.sample_rate) !== r.sampleRate
+      ) {
+        throw new Error(
+          `DTS probe metadata changed at stream ${r.inputStreamIndex}. Run inventory again.`,
+        );
+      }
+      // A fresh Tdarr scan can omit fields that the longer probe verified.
+      s = { ...s, ...probe };
+    }
+    if (r.verifiedDts && s) byIndex.set(r.inputStreamIndex, s);
     const tags = Object.fromEntries(
       Object.entries((s || {}).tags || {}).map(([k, v]) => [
         k.toLowerCase(),
@@ -92,6 +131,7 @@ module.exports = async (args) => {
 
     if (
       !s ||
+      s.codec_type !== (inv.audio.includes(r) ? 'audio' : 'subtitle') ||
       s.codec_name !== r.codec ||
       text(tags.language) !== r.taggedLanguage ||
       text(tags.title) !== r.title ||

@@ -461,6 +461,16 @@ module.exports = async (args) => {
     flag((s.disposition || {}).comment) ||
     /\bcommentary\b/i.test(t.title || '');
 
+  const workingFileIdentity = (filename) => {
+    const { dev, ino, size, mtimeNs, ctimeNs } = require('fs').statSync(
+      filename,
+      { bigint: true },
+    );
+    return [dev, ino, size, mtimeNs, ctimeNs].join(':');
+  };
+  const verifiedDtsByIndex = new Map();
+  let dtsProbeFileIdentity;
+
   // Probe the working file when the initial scan misses DTS parameters
   // needed for 5.1 encoding or eight-channel compatibility tracks.
   const unprobedDts = streams.filter((s) => {
@@ -485,6 +495,7 @@ module.exports = async (args) => {
       const run = require('util').promisify(execFile);
       const lib = (args.userVariables || {}).library || {};
       const binary = text(lib.tdarr_ffprobe_path) || 'ffprobe';
+      const identity = workingFileIdentity(currentFile);
       const { stdout } = await run(
         binary,
         [
@@ -504,6 +515,9 @@ module.exports = async (args) => {
         ],
         { timeout: 45000, maxBuffer: 8 * 1024 * 1024 },
       );
+      if (workingFileIdentity(currentFile) !== identity) {
+        throw new Error('Working file changed during the DTS probe.');
+      }
       const probed = JSON.parse(stdout).streams;
       if (!Array.isArray(probed)) throw new Error('Missing probed streams');
       for (const stream of unprobedDts) {
@@ -538,11 +552,15 @@ module.exports = async (args) => {
         )
           continue;
 
-        for (const key of fields) {
-          if (!fieldValue(stream, key) && fieldValue(match, key)) {
-            stream[key] = match[key];
-          }
-        }
+        const recovered = fields.filter(
+          (key) => !fieldValue(stream, key) && fieldValue(match, key),
+        );
+        if (!recovered.length) continue;
+        verifiedDtsByIndex.set(
+          stream.index,
+          Object.fromEntries(recovered.map((key) => [key, match[key]])),
+        );
+        dtsProbeFileIdentity = identity;
         log(
           'Audio inventory: verified DTS parameters for stream ' +
             stream.index +
@@ -563,7 +581,9 @@ module.exports = async (args) => {
       const t = tagsFor(s);
       const disposition = s.disposition || {};
       const codec = text(s.codec_name).toLowerCase();
-      const profile = text(s.profile);
+      const verifiedDts = verifiedDtsByIndex.get(s.index);
+      const metadata = { ...s, ...verifiedDts };
+      const profile = text(metadata.profile);
 
       const effectiveLanguage = overrides.has(s.index)
         ? overrides.get(s.index)
@@ -588,7 +608,7 @@ module.exports = async (args) => {
         issues.push(`stream_${s.index}_codec_missing`);
       }
 
-      if (!isCommentary && !text(s.channel_layout)) {
+      if (!isCommentary && !text(metadata.channel_layout)) {
         warnings.push(`stream_${s.index}_layout_missing`);
       }
 
@@ -612,9 +632,10 @@ module.exports = async (args) => {
         codec,
         profile,
         channels,
-        channelLayout: text(s.channel_layout) || null,
+        channelLayout: text(metadata.channel_layout) || null,
         sampleRate: number(s.sample_rate),
-        sampleFormat: text(s.sample_fmt) || null,
+        sampleFormat: text(metadata.sample_fmt) || null,
+        ...(verifiedDts ? { verifiedDts } : {}),
 
         bitRate: number(s.bit_rate) || number(t.bps) || number(t['bps-eng']),
 
@@ -676,6 +697,7 @@ module.exports = async (args) => {
     readyForPlanning: issues.length === 0,
     issues,
     warnings,
+    ...(dtsProbeFileIdentity ? { dtsProbeFileIdentity } : {}),
     audio,
     subtitles,
 
