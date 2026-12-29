@@ -10,6 +10,8 @@ Read [README.md](README.md) and the relevant policy docs before changing flows. 
 - Keep one shared five-flow graph for seven libraries. Use library configuration to select behavior. Reject ambiguous manager identity and unresolved paths before writes. Assign Radarr, Sonarr, and Sonarr-Anime explicitly.
 - Reserve CT 222 for transcode workers and CTs 223 and 224 for health-check workers. Disconnected registrations and unmatched IDs alone do not establish deletion eligibility.
 - Trace node IDs, output numbers, error edges, and cross-flow jumps. Validate JSON and graph references. Preserve IDs in working copies and remap references for separate clones.
+- Edit custom JavaScript in the authoritative flow JSON. Run `npm run tdarr:js:generate` after adding, editing, renaming, or removing a custom function, including when importing reviewed flow exports. Treat [generated JavaScript and its inventory](flows/javascript/README.md) as read-only review files.
+- Stage changed flow JSON and generated outputs together in the same commit when practical and always in the same PR. Run `npm run tdarr:js:check` before committing and pushing, link affected JavaScript files in the PR description, and require a passing synchronization check before merge.
 - Before an authorized deployment, save a private rollback export and check for drift. Validate isolated fixtures with production writes disabled. Trace delete, staging, and import branches even in `test_mode`.
 - Respect pending journals and preserve the only verified copy. Follow the [recovery runbook](docs/recovery-procedures.md).
 - Report affected libraries, changes, validation, and rollback. Record accepted policy changes in [decisions](docs/decisions.md).
