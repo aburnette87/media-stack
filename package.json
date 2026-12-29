@@ -1,0 +1,24 @@
+{
+  "name": "media-stack",
+  "private": true,
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "validate": "node scripts/validation/validate.mjs",
+    "validate:json": "node scripts/validation/validate.mjs json",
+    "validate:yaml": "node scripts/validation/validate.mjs yaml",
+    "validate:tdarr": "node scripts/validation/validate.mjs tdarr",
+    "validate:javascript": "node scripts/validation/validate.mjs javascript",
+    "validate:markdown": "node scripts/validation/validate.mjs markdown",
+    "test": "node --test scripts/validation/validation.test.mjs"
+  },
+  "devDependencies": {
+    "github-slugger": "2.0.0",
+    "markdownlint": "0.42.2",
+    "remark-gfm": "4.0.1",
+    "remark-parse": "11.0.0",
+    "unified": "11.0.5",
+    "yaml": "2.9.1"
+  }
+}
