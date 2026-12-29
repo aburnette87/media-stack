@@ -8,6 +8,7 @@
 | Preserve the existing Tdarr decision log and evidence with the application. | The recorded baseline and approved behavior remain the reference for UHD development. |
 | Use GitHub `origin/main` as the authoritative baseline for approved project content. | One reviewed history covers project definitions, scripts, sanitized configurations, and documentation. Live systems remain authoritative for observed runtime state. |
 | Use one development branch and PR per independent change, with Andrew reviewing and merging. | Keep validation, review, and any follow-up commits together. Standing authorization covers development branch pushes and PR creation on the designated repository. |
+| Require local validation before pushing and monitor repository CI for every PR update. | Catch errors before review and verify the outcome on GitHub through the stable `media-stack-ci` check. CI runs against the checkout and isolated fixtures. See [continuous integration](continuous-integration.md). |
 | Report production drift and propose changes through a PR. | Repository approval and production deployment are separate decisions. Preserve private originals and recovery evidence for authorized operations. |
 
 See the [Tdarr decision log](../tdarr/docs/decisions.md) for flow and production policy.

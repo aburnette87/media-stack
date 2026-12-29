@@ -16,6 +16,7 @@ Ordinary movie Input checks matching pending journals before checking the proces
 Import retries return to the importer and use the saved command and phase. Verified cleanup has its own entry and lock acquisition. Resume cleanup separately from import. The graph has no automatic recovery-archive move or stale-lock resolution.
 
 ## Decide by evidence
+
 - **Lock.** Check workers, recovery scripts, and manager commands across hosts. Confirm who holds the lock before acting. Age or zero length is insufficient evidence.
 - **`prepared`.** Compare source and backup to `originalHash`, and staging to `stagedHash` and size. Check the manager and commands before import. Hold every copy on drift. Ip Man 4 was archived with its original retained.
 - **`submitting` or `submitted`.** Reconcile an unknown submission with manager commands and history. Poll the existing command ID when recorded. Preserve staging, backup, and journal while the outcome remains unresolved.
