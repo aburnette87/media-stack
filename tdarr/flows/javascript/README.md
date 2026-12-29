@@ -17,7 +17,7 @@ npm run tdarr:js:check
 
 ## Counts
 
-**Total custom functions:** 18
+**Total custom functions:** 19
 
 | Flow | Custom functions | Source JSON |
 | --- | ---: | --- |
@@ -25,7 +25,7 @@ npm run tdarr:js:check
 | 2 - Prep | 1 | [Flow JSON](../baseline/2%20-%20Prep.json) |
 | 3 - Audio | 4 | [Flow JSON](../baseline/3%20-%20Audio.json) |
 | 4 - Video | 1 | [Flow JSON](../baseline/4%20-%20Video.json) |
-| 5 - Save File | 10 | [Flow JSON](../baseline/5%20-%20Save%20File.json) |
+| 5 - Save File | 11 | [Flow JSON](../baseline/5%20-%20Save%20File.json) |
 
 ## Inventory
 
@@ -44,6 +44,7 @@ npm run tdarr:js:check
 | 5 - Save File | `markRev13` | Save File - Write processing policy marker | [`markRev13.js`](5%20-%20Save%20File/markRev13.js) | [Flow JSON](../baseline/5%20-%20Save%20File.json) |
 | 5 - Save File | `radCapCtx1` | Save File - Capture Radarr import context | [`radCapCtx1.js`](5%20-%20Save%20File/radCapCtx1.js) | [Flow JSON](../baseline/5%20-%20Save%20File.json) |
 | 5 - Save File | `radImport1` | Save File - Radarr backup, import, verify, unmonitor | [`radImport1.js`](5%20-%20Save%20File/radImport1.js) | [Flow JSON](../baseline/5%20-%20Save%20File.json) |
+| 5 - Save File | `radNotifyErr` | Save File - Native notification failed | [`radNotifyErr.js`](5%20-%20Save%20File/radNotifyErr.js) | [Flow JSON](../baseline/5%20-%20Save%20File.json) |
 | 5 - Save File | `radRetry1` | Save File - Retry import only (maximum 3 retries) | [`radRetry1.js`](5%20-%20Save%20File/radRetry1.js) | [Flow JSON](../baseline/5%20-%20Save%20File.json) |
 | 5 - Save File | `revAccept` | Save File - Approved review to staging | [`revAccept.js`](5%20-%20Save%20File/revAccept.js) | [Flow JSON](../baseline/5%20-%20Save%20File.json) |
 | 5 - Save File | `revPrep12` | Save File - Prepare content approval | [`revPrep12.js`](5%20-%20Save%20File/revPrep12.js) | [Flow JSON](../baseline/5%20-%20Save%20File.json) |

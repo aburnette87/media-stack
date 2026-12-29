@@ -12,8 +12,7 @@
 /*
  * Save File - JS Radarr verified cleanup 🧮
  * Custom Function 1.0.0: 1 = cleaned/done, 2 = stop and inspect.
- * Connect ONLY importer success output 1 here. Retry THIS node after a cleanup
- * failure, never route cleanup failures back through ManualImport.
+ * Accept importer success or native notification success. Retry cleanup failures here.
  */
 
 module.exports = async (args) => {
@@ -148,22 +147,34 @@ module.exports = async (args) => {
       'Cleanup requires live import enabled',
     );
     const r = u.radarr_import_result;
+    const nativePending = u.radarr_import_status === 'native_pending';
     check(
-      u.radarr_import_status === 'finished' &&
+      (nativePending || u.radarr_import_status === 'finished') &&
         r &&
         Number.isSafeInteger(r.movieId) &&
         r.movieId > 0,
-      'Successful importer result required',
+      'Verified importer result required',
     );
     check(key, 'RADARR_API_KEY missing');
     lockPath = state + '/' + r.movieId + '.lock';
-    lock = await fsp.open(lockPath, 'wx', 0o600);
+    if (nativePending) {
+      const owner = JSON.parse(await fsp.readFile(lockPath, 'utf8'));
+      check(
+        owner.movieId === r.movieId &&
+          typeof owner.lockToken === 'string' &&
+          owner.lockToken === u.radarr_notify_lock_token,
+        'Native notification lock ownership changed',
+      );
+      lock = await fsp.open(lockPath, 'r');
+    } else {
+      lock = await fsp.open(lockPath, 'wx', 0o600);
+    }
     journalPath = state + '/' + r.movieId + '.json';
     await regular(journalPath, state);
     j = JSON.parse(await fsp.readFile(journalPath, 'utf8'));
     check(
       j.version === 1 &&
-        j.phase === 'finished' &&
+        j.phase === (nativePending ? 'verified' : 'finished') &&
         j.movieId === r.movieId &&
         j.importedFileId === r.fileId &&
         j.destination === r.destination &&
@@ -217,6 +228,14 @@ module.exports = async (args) => {
       ident(await regular(j.destination, library)) === ident(kept),
       'Permanent file changed during verification',
     );
+    if (nativePending) {
+      await verifyRecord();
+      j.phase = 'finished';
+      await save();
+      u.radarr_import_status = 'finished';
+      u.radarr_import_review = false;
+      delete u.radarr_notify_lock_token;
+    }
     // Return the surviving file even if cleanup subsequently needs attention.
     out = {
       ...out,
@@ -310,10 +329,14 @@ module.exports = async (args) => {
     u.radarr_cleanup_error = String(e.message || e)
       .split(key || '\u0000')
       .join('[REDACTED]');
+    if (u.radarr_import_status === 'native_pending') {
+      u.radarr_import_status = 'review';
+      u.radarr_import_review = true;
+    }
     log(
       'STOP: ' +
         u.radarr_cleanup_error +
-        '. Retry cleanup only; do not resubmit import.',
+        '. Preserve staging and backup; inspect the journal before retrying.',
     );
     return result(2);
   } finally {

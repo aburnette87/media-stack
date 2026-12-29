@@ -12,7 +12,7 @@
 /*
  * Save File - Radarr backup, import, verify, unmonitor
  * Tdarr Custom JS Function 1.0.0. Outputs: 1 verified/unmonitored,
- * 2 review (leave staged file in place), 3 bypass/dry run.
+ * 2 review, 3 bypass/dry run, 4 verified and ready for native notification.
  * Requires the supplied Capture Import Context node before moveToDirectory.
  * No automatic deletion of staged files, backups, or journals.
  */
@@ -39,8 +39,8 @@ module.exports = async (args) => {
   const user = (args.variables.user = args.variables.user || {});
   const lib = (args.userVariables || {}).library || {};
   const log = (s) => args.jobLog(`[Radarr import] ${s}`);
-  const result = (n) => ({
-    outputFileObj: args.inputFileObj,
+  const result = (n, file = args.inputFileObj) => ({
+    outputFileObj: file,
     outputNumber: n,
     variables: args.variables,
   });
@@ -125,6 +125,7 @@ module.exports = async (args) => {
   let lockPath;
   let journal;
   let journalPath;
+  let handoff = false;
   async function save() {
     const temp = journalPath + '.tmp';
     const handle = await fsp.open(temp, 'w', 0o600);
@@ -231,6 +232,14 @@ module.exports = async (args) => {
       user.radarr_import_status = 'dry_run';
       return result(3);
     }
+    const useNativeNotify =
+      String(lib.radarr_use_native_unmonitor).toLowerCase() === 'true';
+    if (useNativeNotify) {
+      check(
+        args.userVariables.global?.radarr_api_key === apiKey,
+        'Native Notify Radarr requires the global radarr_api_key to match the worker key',
+      );
+    }
     await fsp.mkdir(cfg.state, { recursive: true });
     lockPath = path.join(cfg.state, `${movieId}.lock`);
     try {
@@ -242,11 +251,13 @@ module.exports = async (args) => {
         );
       throw e;
     }
+    const lockToken = useNativeNotify ? crypto.randomUUID() : undefined;
     await lock.writeFile(
       JSON.stringify({
         movieId,
         source,
         staged,
+        lockToken,
         created: new Date().toISOString(),
       }),
     );
@@ -690,31 +701,22 @@ module.exports = async (args) => {
     journal.importedFileId = mf.id;
     journal.destination = localDestination;
     await save();
-    // Recheck record immediately before the only movie-setting mutation.
-    movie = await api('GET', `/movie/${movieId}`);
-    check(
-      movie.hasFile &&
-        movie.movieFile.id === mf.id &&
-        movie.qualityProfileId === journal.qualityProfileId,
-      'Movie changed before unmonitoring',
-    );
-    if (movie.monitored)
-      await api('PUT', '/movie/editor', {
-        movieIds: [movieId],
-        monitored: false,
-      });
-    movie = await api('GET', `/movie/${movieId}`);
-    check(
-      movie.monitored === false &&
-        movie.hasFile &&
-        movie.movieFile.id === mf.id &&
-        movie.qualityProfileId === journal.qualityProfileId,
-      'Final state verification failed',
-    );
-    journal.phase = 'finished';
-    await save();
-    user.radarr_import_status = 'finished';
-    user.radarr_import_review = false;
+    const readMovie = () => api('GET', `/movie/${movieId}`);
+    const sameImportedFile = (record) => {
+      const file = record?.movieFile;
+      return (
+        matchesMovie(record) &&
+        record.hasFile &&
+        file?.id === mf.id &&
+        file.size === journal.size &&
+        file.quality?.quality?.id === journal.quality.quality.id &&
+        record.qualityProfileId === journal.qualityProfileId &&
+        (file.path || path.join(record.path, file.relativePath || '')) ===
+          destination
+      );
+    };
+    movie = await readMovie();
+    check(sameImportedFile(movie), 'Movie changed before unmonitoring');
     user.radarr_import_result = {
       movieId,
       commandId: journal.commandId,
@@ -722,6 +724,56 @@ module.exports = async (args) => {
       destination: localDestination,
       backup: journal.backup,
     };
+    if (movie.monitored && useNativeNotify) {
+      // Mirror the merged v3 Radarr lookup. Verify the original and the final-name fallback.
+      async function resolveNativeMovie(file) {
+        const tmdb = /\{tmdb-(\d+)\}/i.exec(file)?.[1];
+        const imdb = /\b(?:tt|nm|co|ev|ch|ni)\d{7,10}?\b/i.exec(file)?.[0];
+        if (tmdb || imdb) {
+          const term = tmdb ? `tmdb:${tmdb}` : `imdb:${imdb}`;
+          const match = (await api('GET', `/movie/lookup?term=${term}`))?.[0]
+            ?.id;
+          if (match != null && Number(match) !== -1) return Number(match);
+        }
+        const title = path.basename(file).split('.').slice(0, -1).join('.');
+        return Number(
+          (await api('GET', `/parse?title=${encodeURIComponent(title)}`))?.movie
+            ?.id ?? -1,
+        );
+      }
+      const originalMovieId = await resolveNativeMovie(
+        args.originalLibraryFile?._id || '',
+      );
+      const finalMovieId = await resolveNativeMovie(localDestination);
+      check(
+        (originalMovieId === movieId || originalMovieId === -1) &&
+          finalMovieId === movieId,
+        'Native Notify Radarr filename lookup did not match the verified movie',
+      );
+      check(
+        sameImportedFile(await readMovie()),
+        'Imported file changed before native notification',
+      );
+      user.radarr_import_status = 'native_pending';
+      user.radarr_notify_host = cfg.api.slice(0, -'/api/v3'.length);
+      user.radarr_notify_lock_token = lockToken;
+      handoff = true;
+      return result(4, { ...args.inputFileObj, _id: localDestination });
+    }
+    if (movie.monitored)
+      await api('PUT', '/movie/editor', {
+        movieIds: [movieId],
+        monitored: false,
+      });
+    movie = await readMovie();
+    check(
+      sameImportedFile(movie) && movie.monitored === false,
+      'Final state verification failed',
+    );
+    journal.phase = 'finished';
+    await save();
+    user.radarr_import_status = 'finished';
+    user.radarr_import_review = false;
     log(
       `Finished: movie ${movieId}, file ${mf.id}, unmonitored; profile preserved. Staging and backup retained.`,
     );
@@ -740,7 +792,7 @@ module.exports = async (args) => {
   } finally {
     if (lock) {
       await lock.close();
-      await fsp.unlink(lockPath);
+      if (!handoff) await fsp.unlink(lockPath);
     }
   }
 };
