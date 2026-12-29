@@ -7,6 +7,7 @@ The [GitHub `main` branch](https://github.com/aburnette87/media-stack/tree/main)
 Live systems are authoritative for observed runtime state. Report drift and propose changes through a pull request. Keep local settings, credentials, and original recovery exports private as described in the [configuration ownership guide](docs/git-workflow.md#configuration-ownership).
 
 - [Architecture and filesystem mapping](docs/architecture.md)
+- [Continuous integration and local validation](docs/continuous-integration.md)
 - [Connectivity and endpoint inventory](docs/inventory/README.md)
 - [Local credentials and API commands](scripts/README.md)
 - [Operating permissions](docs/permissions.md), [decisions](docs/decisions.md), and [roadmap](docs/roadmap.md)

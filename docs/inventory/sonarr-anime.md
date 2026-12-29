@@ -675,7 +675,7 @@ Included when renaming — No.
 
 | Rule | Implementation | Required | Negated | Settings |
 | --- | --- | --- | --- | --- |
-| Dubbed | ReleaseTitleSpecification | No | No | {"value":"^(?!.*(Dual\|Multi)[-_. ]?Audio).*((?&lt;!multi-)\\b(dub(bed)?)\\b\|(funi\|eng(lish)?)_?dub)"} |
+| Dubbed | ReleaseTitleSpecification | No | No | {"value":"^(?!.*(Dual\|Multi)\[-_. ]?Audio).*((?&lt;!multi-)\\b(dub(bed)?)\\b\|(funi\|eng(lish)?)_?dub)"} |
 | Golumpa | ReleaseTitleSpecification | No | No | {"value":"\\b(Golumpa)\\b"} |
 | KaiDubs (Not Dual Audio) | ReleaseTitleSpecification | No | No | {"value":"^(?!.*(dual[ ._-]?audio\|[([]dual[])]\|(JA\|ZH\|KO)\\+EN\|EN\\+(JA\|ZH\|KO))).*\\b(KaiDubs)\\b"} |
 | KamiFS | ReleaseTitleSpecification | No | No | {"value":"\\b(KamiFS)\\b"} |

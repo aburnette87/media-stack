@@ -12,9 +12,11 @@ If a required file exists only on an unmerged branch, report the dependency and 
 
 ## Publish and revise
 
-Run validation appropriate to the scope. Review the staged diff for credentials, sensitive infrastructure details, original exports, and unrelated edits. Commit with Conventional Commits, using `type(scope): description` or `type: description`.
+Run the [local validation](continuous-integration.md#local-validation) appropriate to the scope before pushing. Review the staged diff for credentials, sensitive infrastructure details, original exports, and unrelated edits. Commit with Conventional Commits, using `type(scope): description` or `type: description`.
 
-Push the development branch with `git push -u origin <branch>`. Open a pull request against `main` and share its URL. Use the [PR template](../.github/pull_request_template.md), a descriptive title, and evidence for each completed checklist item. If work remains incomplete or blocked after edits, publish a draft PR only when the changes are safe to share. Describe what works, the validation completed, and the outstanding issues.
+Push the development branch with `git push -u origin <branch>`. Open a pull request against `main` and share its URL. Use the [PR template](../.github/pull_request_template.md), a descriptive title, and evidence for each completed checklist item. Record local validation commands and results in the PR description. If work remains incomplete or blocked after edits, publish a draft PR only when the changes are safe to share. Describe what works, the validation completed, and the outstanding issues.
+
+Monitor GitHub Actions after opening or updating the PR. Check `media-stack-ci` and any other applicable checks. Investigate failed jobs, run local validation on fixes, and push follow-up commits to the same branch. Verify the checks on the latest revision and record the results and run link in the PR description. Never bypass required checks.
 
 Address requested revisions with additional commits on the same branch. Andrew personally reviews and merges. Never approve or merge on his behalf, enable automatic merging, bypass protections or rulesets, force-push, or rewrite published history. Never develop, commit, or push directly on `main`.
 

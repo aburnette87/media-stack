@@ -23,3 +23,6 @@
 
 # Local, sanitized API snapshots may contain private deployment mappings
 /docs/inventory/local/
+
+# Local validation dependencies
+/node_modules/
