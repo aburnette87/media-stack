@@ -11,11 +11,15 @@
     "validate:tdarr": "node scripts/validation/validate.mjs tdarr",
     "validate:javascript": "node scripts/validation/validate.mjs javascript",
     "validate:markdown": "node scripts/validation/validate.mjs markdown",
+    "tdarr:js:generate": "node scripts/tdarr/sync-custom-functions.mjs generate",
+    "tdarr:js:check": "node scripts/tdarr/sync-custom-functions.mjs check",
+    "tdarr:js:test": "node --test scripts/tdarr/*.test.mjs",
     "test": "node --test scripts/validation/validation.test.mjs"
   },
   "devDependencies": {
     "github-slugger": "2.0.0",
     "markdownlint": "0.42.2",
+    "prettier": "3.8.1",
     "remark-gfm": "4.0.1",
     "remark-parse": "11.0.0",
     "unified": "11.0.5",

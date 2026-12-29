@@ -7,7 +7,15 @@
 3. It applies the supported quality mapping. Remux-to-Bluray reclassification requires confirmed video encoding. The approved low-bitrate copy case can retain original quality. The UHD development flow also retains the original quality and revision for a deliberate HEVC copy when staged bytes match the verified working file and the original file still matches the classified source. Supported WEB inputs retain their source class and revision. Fight Club is a regression case for a custom-format downgrade on an otherwise valid match.
 4. **Retain the existing custom-format exception.** Only the permanent preview rejection matching the importer's specific “Not a Custom Format upgrade” expression is allowed. The expression can match an equal score or a downgrade. Other preview rejections still block. Assess a cutoff warning in the context of command status and final verification.
 5. The importer tracks the command in its journal, re-reads Radarr, and verifies the new file ID, profile, size, quality ID, codec, dimensions, destination, and final digest. An uncertain submission or transient `hasFile=false` calls for reconciliation before any resubmission.
-6. The existing JavaScript importer unmonitors and confirms the verified movie. Successful import alone enters independent cleanup, which rechecks Radarr state and permanent bytes, removes matching temporary copies, and retains the journal. **Keep JavaScript as the sole unmonitor owner until the native alternative is independently validated.**
+6. By default, the sanitized flow uses direct JavaScript unmonitoring. The optional native path hands off from the verified import to Notify Radarr or Sonarr and then to independent cleanup. Cleanup rechecks Radarr state and permanent bytes, removes matching temporary copies, and retains the journal.
+
+## Optional native Radarr refresh and unmonitor
+
+For isolated validation with the sanitized flow, set the library variable `radarr_use_native_unmonitor=true` and set the Tdarr global variable `radarr_api_key` to the worker's `RADARR_API_KEY`. The worker must have [Notify Radarr or Sonarr 3.0.0](https://github.com/HaveAGitGat/Tdarr_Plugins/pull/909) installed. The node has `unmonitor_after_refresh` enabled and uses the importer’s configured Radarr URL base.
+
+The importer preflights the native node's filename lookups against the verified movie ID and hands off the per-movie lock. The node waits for the Radarr refresh command, then unmonitors the movie. Cleanup confirms the final file and monitoring state before marking the journal finished. Already-unmonitored movies skip notification. If notification returns an error or no match, the failure handler releases the lock and returns to the bounded import-only review path. If the node reports success but Radarr still shows the movie as monitored, cleanup stops with the staging file and backup intact.
+
+Set the library switch to `false` to return to direct JavaScript unmonitoring. In a private import export, use the instance URL and key from the ignored `.env` and retain the existing installation's path mappings and flow IDs. Treat that export as a credential and keep it in `tdarr/flows/development/`.
 
 ## Content exceptions and unfinished imports
 
@@ -17,4 +25,4 @@
 
 ## Intended policy and planned work
 
-Keep one verified final file, let Radarr own final naming, preserve the acquisition profile, and retain the audit trail. Expand fixture checks for full stream contents, subtitle sidecars, languages, revision, and release group. Evaluate native `notifyRadarrOrSonarr` separately for exact final-file targeting and failure/retry behavior. Sonarr and Sonarr-Anime currently provide read-side language resolution and staging only. Their import integration needs episode mappings, multi-episode validation, and an episode-scoped monitoring policy.
+Keep one verified final file, let Radarr own final naming, preserve the acquisition profile, and retain the audit trail. Expand fixture checks for full stream contents, subtitle sidecars, languages, revision, and release group. Validate the optional native Radarr path against a disposable manager before rollout. Sonarr and Sonarr-Anime currently provide read-side language resolution and staging only. Their import integration needs episode mappings, multi-episode validation, and an episode-scoped monitoring policy.
