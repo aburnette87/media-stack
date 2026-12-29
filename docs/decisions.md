@@ -10,5 +10,6 @@
 | Use one development branch and PR per independent change, with Andrew reviewing and merging. | Keep validation, review, and any follow-up commits together. Standing authorization covers development branch pushes and PR creation on the designated repository. |
 | Require local validation before pushing and monitor repository CI for every PR update. | Catch errors before review and verify the outcome on GitHub through the stable `media-stack-ci` check. CI runs against the checkout and isolated fixtures. See [continuous integration](continuous-integration.md). |
 | Report production drift and propose changes through a PR. | Repository approval and production deployment are separate decisions. Preserve private originals and recovery evidence for authorized operations. |
+| Keep tracked Tdarr flow JSON authoritative and commit deterministic [JavaScript review files](../tdarr/flows/javascript/README.md) generated from it. | GitHub can show line-by-line function changes. CI formats the embedded code in memory and compares the resulting bytes and inventory with the tracked files. |
 
 See the [Tdarr decision log](../tdarr/docs/decisions.md) for flow and production policy.

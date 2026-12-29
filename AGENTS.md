@@ -4,6 +4,8 @@ Read [README.md](README.md), [operating permissions](docs/permissions.md), and t
 
 Read [Tdarr working instructions](tdarr/AGENTS.md) and [the implementation audit](tdarr/docs/implementation-audit.md) before changing flows. Preserve CT 222 for transcodes, CTs 223 and 224 for health checks, and the shared five-flow graph for seven planned libraries. UHD remains the next major development milestone. Protect production media, backups, journals, and recovery evidence.
 
+Regenerate the [JavaScript review files](tdarr/flows/javascript/README.md) whenever adding, editing, renaming, or removing tracked Tdarr custom functions, including through flow imports. Edit the authoritative flow JSON and keep its generated changes in the same commit when practical and always in the same PR. Run `npm run tdarr:js:check` before committing and pushing, link the affected JavaScript files in the PR, and require a passing synchronization check before merge.
+
 The [permission register](docs/permissions.md) defines allowed operations across all applications. Determine whether an API operation changes state by its effect, regardless of HTTP method.
 
 ## Mandatory Git workflow

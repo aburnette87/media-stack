@@ -1,5 +1,10 @@
 import { compileFunction } from 'node:vm';
 
+export function compileTdarrJavaScript(code) {
+  // Match Tdarr's CommonJS loading context. Compile the body without invoking it.
+  return compileFunction(code, ['exports', 'require', 'module', '__filename', '__dirname']);
+}
+
 export function checkTdarrJavaScript(exports) {
   const issues = [];
   let count = 0;
@@ -19,8 +24,7 @@ export function checkTdarrJavaScript(exports) {
         continue;
       }
       try {
-        // Match Tdarr's CommonJS loading context. Compile the body without invoking it.
-        compileFunction(code, ['exports', 'require', 'module', '__filename', '__dirname']);
+        compileTdarrJavaScript(code);
       } catch (error) {
         issues.push(`${location}: ${error.message}`);
       }

@@ -7,7 +7,7 @@
 - Reuse suitable compatibility tracks. When encoding is warranted, English targets are EAC3 5.1 at 640 kb/s and AAC stereo at 256 kb/s. Compatibility outputs respect the available source channels. The planner makes the first planned track the sole default and blocks plans requiring more than three tracks.
 - Movies and regular TV prefer original-language program audio and can fall back to English when the original is absent. Sonarr-Anime prefers English when available and otherwise uses original-language audio. A plan lacking both English audio and retained English subtitles can still reach content review.
 - The explicit seven-channel copy case is DTS-HD MA with a reported `6.1` layout. Other layouts can block. FFmpeg preflight checks encoder, layout, sample properties, and stream mapping before command activation and execution.
-- When the initial scan of the working file leaves metadata incomplete for a six-channel DTS program track, the inventory can run a bounded FFprobe rescan. It fills missing 5.1 layout, profile, sample format, and bit depth only for a matching stream. Conflicting metadata is left for the existing planner and preflight checks. The eight-channel `7.1` probe follows the same stream identity checks.
+- When the initial scan of the working file leaves metadata incomplete for a six-channel DTS program track, the inventory can run a bounded FFprobe rescan. It records missing 5.1 layout, profile, sample format, and bit depth for the matching stream in the job inventory. The planner and preflight can use those values when a fresh Tdarr scan omits them. Conflicting values or a changed working file stop the job. The eight-channel `7.1` probe follows the same checks.
 
 ## Operational intent and evaluation
 
