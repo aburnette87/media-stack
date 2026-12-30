@@ -1125,6 +1125,23 @@
         "y": 80
       },
       "inputsDB": {}
+    },
+    {
+      "name": "UHD - Preserve verified working file until marker",
+      "sourceRepo": "Community",
+      "pluginName": "checkFlowVariable",
+      "version": "1.0.0",
+      "inputsDB": {
+        "variable": "{{{args.variables.user.uhd_video_copy}}}",
+        "value": "true",
+        "condition": "=="
+      },
+      "fpEnabled": true,
+      "id": "uhdSaveTag",
+      "position": {
+        "x": 431.9503380659661,
+        "y": 268.64314446123984
+      }
     }
   ],
   "flowEdges": [
@@ -1152,7 +1169,7 @@
     {
       "source": "djauVgTtM",
       "sourceHandle": "1",
-      "target": "3lzJCICtW",
+      "target": "uhdSaveTag",
       "targetHandle": null,
       "id": "q5IUnjBv4"
     },
@@ -1855,6 +1872,20 @@
       "target": "uhdFailure",
       "targetHandle": null,
       "id": "uhdFailErr"
+    },
+    {
+      "source": "uhdSaveTag",
+      "sourceHandle": "1",
+      "target": "NsPaSlbgC",
+      "targetHandle": null,
+      "id": "uhdSaveYes"
+    },
+    {
+      "source": "uhdSaveTag",
+      "sourceHandle": "2",
+      "target": "3lzJCICtW",
+      "targetHandle": null,
+      "id": "uhdSaveNo1"
     }
   ],
   "isUiLocked": false

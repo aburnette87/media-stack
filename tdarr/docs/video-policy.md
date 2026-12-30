@@ -28,6 +28,8 @@ A Matroska remux can clear the HEVC configuration record's array completeness fl
 
 The UHD video-copy path skips Prep's in-place Matroska track-statistics update. Other Prep operations continue through the existing working-file path.
 
+On that path Save File also skips its legacy track-statistics update after verification. The marker checks the verified working-file digest before editing container tags, then records the resulting digest for staging and import.
+
 ## UHD validation and rollout
 
 | Input | First test |

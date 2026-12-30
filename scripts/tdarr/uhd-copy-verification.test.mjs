@@ -99,3 +99,19 @@ test('allowed completeness flags do not permit packet or timestamp changes', asy
   assert.equal(changedTiming.outputNumber, 2);
   assert.match(changedTiming.logs.at(-1), /relative timestamps or packet durations differ/);
 });
+
+test('Save File routes verified UHD copies around legacy track-statistics writes', () => {
+  const destinations = source => Object.fromEntries(flow.flowEdges
+    .filter(edge => edge.source === source).map(edge => [edge.sourceHandle, edge.target]));
+  const gate = flow.flowPlugins.find(p => p.id === 'uhdSaveTag');
+  assert.equal(gate.pluginName, 'checkFlowVariable');
+  assert.deepEqual(gate.inputsDB, {
+    variable: '{{{args.variables.user.uhd_video_copy}}}', value: 'true', condition: '==',
+  });
+  assert.equal(destinations('uhdVerify1')['1'], 'CXtJf1P-D');
+  assert.equal(destinations('djauVgTtM')['1'], gate.id);
+  assert.equal(destinations(gate.id)['1'], 'NsPaSlbgC');
+  assert.equal(destinations(gate.id)['2'], '3lzJCICtW');
+  assert.equal(destinations('PHgETIBKh')['1'], 'markNorm13');
+  assert.equal(destinations('markNorm13')['1'], 'radCapCtx1');
+});
