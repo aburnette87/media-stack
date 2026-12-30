@@ -38,6 +38,17 @@ export function tdarrClient(address, key, request = fetch) {
         redirect: 'error', signal: AbortSignal.timeout(8_000),
       });
       if (!response.ok) throw new Error();
+      if (data?.mode === 'update') {
+        // A successful HTTP response may have no JSON acknowledgement. The
+        // deployer checks the whole flow record before continuing or publishing.
+        const reply = (await response.text()).trim();
+        let acknowledgement;
+        try { acknowledgement = JSON.parse(reply); } catch { /* readback determines the effect */ }
+        if (acknowledgement === false || acknowledgement?.error || acknowledgement?.success === false) {
+          throw new Error();
+        }
+        return;
+      }
       const result = await response.json();
       if (!result || result.error || result.success === false) throw new Error();
       return result;

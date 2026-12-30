@@ -27,7 +27,7 @@ async function localFolder(t) {
 
 async function setup(t) {
   const store = deploymentStore(await localFolder(t), hash(address), 'fixture');
-  const controls = { live: flows(0), updates: [], fail: null, ignore: null, offline: false };
+  const controls = { live: flows(0), updates: [], fail: null, ignore: null, offline: false, acknowledge: null };
   const api = tdarrClient(address, 'fixture-api-value', async (url, options) => {
     assert.equal(options.headers['x-api-key'], 'fixture-api-value');
     assert.equal(options.redirect, 'error');
@@ -45,7 +45,7 @@ async function setup(t) {
     if (controls.ignore !== data.docID) {
       controls.live = controls.live.map((flow) => flow._id === data.docID ? { ...flow, ...data.obj } : flow);
     }
-    return Response.json({ success: true });
+    return controls.acknowledge?.() ?? Response.json({ success: true });
   });
   const apply = (candidate, options = {}) => deploy({ store, api, source, environment: 'fixture', initiator: 'Fixture Operator',
     flows: candidate, expectCandidate: candidate && fingerprint(candidate), ...options });
@@ -175,6 +175,18 @@ test('requires full readback even after successful API responses and supports ve
   assert.equal(controls.updates.length, 5);
   assert.equal(attempt.status, 'partial');
   assert.equal((await store.read()).lastVerified.id, first.id);
+});
+
+test('verifies writes with empty or text acknowledgements and preserves the verified record on explicit rejection', async (t) => {
+  const { controls, store, apply } = await setup(t);
+  controls.acknowledge = () => controls.updates.length % 2 ? new Response(null, { status: 204 }) : new Response('OK');
+  const verified = await apply(flows(1), { expectLive: fingerprint(controls.live) });
+  assert.equal(verified.status, 'verified');
+  controls.ignore = 'flow-0';
+  controls.acknowledge = () => Response.json({ success: false });
+  const failed = await apply(flows(2));
+  assert.equal(failed.status, 'failed');
+  assert.equal((await store.read()).lastVerified.id, verified.id);
 });
 
 test('records partial and failed attempts, preserves last verified and can roll back to verified bytes', async (t) => {
