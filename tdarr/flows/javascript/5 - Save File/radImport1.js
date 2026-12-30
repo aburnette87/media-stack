@@ -267,6 +267,19 @@ module.exports = async (args) => {
       !approval || (approved && approval.sha256 === stagedHash),
       'Review approval does not match staged bytes',
     );
+    const copy = user.uhd_verified_copy;
+    const intentionalUhdCopy =
+      source.startsWith(cfg.source + '/uhd/') &&
+      user.uhd_video_policy?.mode === 'copy';
+    if (intentionalUhdCopy) {
+      check(
+        copy?.source === source &&
+          copy.sha256 === stagedHash &&
+          !context.videoEncodingConfirmed &&
+          video.codec === 'hevc',
+        'Staged UHD copy does not match the verified working file',
+      );
+    }
     journalPath = path.join(cfg.state, `${movieId}.json`);
     try {
       journal = JSON.parse(await fsp.readFile(journalPath, 'utf8'));
@@ -415,9 +428,10 @@ module.exports = async (args) => {
         17: 'WEBRip-2160p',
       };
       const copiedVideo =
-        approved &&
-        approval.flags.low_bitrate_skip === true &&
-        !context.videoEncodingConfirmed;
+        intentionalUhdCopy ||
+        (approved &&
+          approval.flags.low_bitrate_skip === true &&
+          !context.videoEncodingConfirmed);
       const targetId = targets[q.id];
       const quality = copiedVideo
         ? JSON.parse(JSON.stringify(mf.quality))
@@ -443,6 +457,19 @@ module.exports = async (args) => {
         'Remux requires confirmed video encoding before reclassification',
       );
       const originalStat = await regular(source, cfg.source);
+      if (intentionalUhdCopy) {
+        const originalFingerprint = [
+          originalStat.dev,
+          originalStat.ino,
+          originalStat.size,
+          originalStat.mtimeMs,
+          originalStat.ctimeMs,
+        ].join(':');
+        check(
+          originalFingerprint === copy.fingerprint,
+          'UHD original changed after video verification',
+        );
+      }
       check(
         originalStat.size === mf.size,
         'Original on disk differs from Radarr size',

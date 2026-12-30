@@ -100,6 +100,19 @@ module.exports = async (args) => {
         !user.radarr_import_context,
       'Marker must precede approval and import context',
     );
+    const copy = user.uhd_verified_copy;
+    const hashFile = async () => {
+      const digest = require('crypto').createHash('sha256');
+      for await (const chunk of require('fs').createReadStream(file))
+        digest.update(chunk);
+      return digest.digest('hex');
+    };
+    if (user.uhd_video_policy?.mode === 'copy') {
+      check(
+        copy?.source === source && (await hashFile()) === copy.sha256,
+        'UHD copy changed before marking',
+      );
+    }
     const before = await probe(file);
     const found = markers(before);
     check(
@@ -168,6 +181,7 @@ module.exports = async (args) => {
       'Existing global tag changed unexpectedly',
     );
     out = { ...out, ffProbeData: { ...(out.ffProbeData || {}), ...after } };
+    if (copy?.source === source) copy.sha256 = await hashFile();
     user.tdarr_processing_policy = VALUE;
     args.jobLog(
       `[Processing marker] Verified ${KEY}=${VALUE}; approval and import hashes will include this marker.`,

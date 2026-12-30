@@ -17,15 +17,15 @@ npm run tdarr:js:check
 
 ## Counts
 
-**Total custom functions:** 19
+**Total custom functions:** 21
 
 | Flow | Custom functions | Source JSON |
 | --- | ---: | --- |
-| 1 - Input | 2 | [Flow JSON](../baseline/1%20-%20Input.json) |
+| 1 - Input | 3 | [Flow JSON](../baseline/1%20-%20Input.json) |
 | 2 - Prep | 1 | [Flow JSON](../baseline/2%20-%20Prep.json) |
 | 3 - Audio | 4 | [Flow JSON](../baseline/3%20-%20Audio.json) |
 | 4 - Video | 1 | [Flow JSON](../baseline/4%20-%20Video.json) |
-| 5 - Save File | 11 | [Flow JSON](../baseline/5%20-%20Save%20File.json) |
+| 5 - Save File | 12 | [Flow JSON](../baseline/5%20-%20Save%20File.json) |
 
 ## Inventory
 
@@ -33,6 +33,7 @@ npm run tdarr:js:check
 | --- | --- | --- | --- | --- |
 | 1 - Input | `MUG7XwH6W` | Input File - JS Check Processing Marker 🧮 | [`MUG7XwH6W.js`](1%20-%20Input/MUG7XwH6W.js) | [Flow JSON](../baseline/1%20-%20Input.json) |
 | 1 - Input | `skipInput1` | Input File - Import recovery guard and skip records 🧮 | [`skipInput1.js`](1%20-%20Input/skipInput1.js) | [Flow JSON](../baseline/1%20-%20Input.json) |
+| 1 - Input | `uhdProbe01` | UHD - Classify program video before Prep | [`uhdProbe01.js`](1%20-%20Input/uhdProbe01.js) | [Flow JSON](../baseline/1%20-%20Input.json) |
 | 2 - Prep | `fixMovTxt` | Prep - Convert mov&#95;text for MKV | [`fixMovTxt.js`](2%20-%20Prep/fixMovTxt.js) | [Flow JSON](../baseline/2%20-%20Prep.json) |
 | 3 - Audio | `5_SJWENb0` | Audio - JS Activate checked command | [`5_SJWENb0.js`](3%20-%20Audio/5_SJWENb0.js) | [Flow JSON](../baseline/3%20-%20Audio.json) |
 | 3 - Audio | `8GWAQX94H` | Audio - JS Build audio plan 🧮 | [`8GWAQX94H.js`](3%20-%20Audio/8GWAQX94H.js) | [Flow JSON](../baseline/3%20-%20Audio.json) |
@@ -49,4 +50,5 @@ npm run tdarr:js:check
 | 5 - Save File | `revAccept` | Save File - Approved review to staging | [`revAccept.js`](5%20-%20Save%20File/revAccept.js) | [Flow JSON](../baseline/5%20-%20Save%20File.json) |
 | 5 - Save File | `revPrep12` | Save File - Prepare content approval | [`revPrep12.js`](5%20-%20Save%20File/revPrep12.js) | [Flow JSON](../baseline/5%20-%20Save%20File.json) |
 | 5 - Save File | `revRoute1` | Save File - Movie content approval or TV staging | [`revRoute1.js`](5%20-%20Save%20File/revRoute1.js) | [Flow JSON](../baseline/5%20-%20Save%20File.json) |
+| 5 - Save File | `uhdVerify1` | UHD - Verify copied video before any Save File writes | [`uhdVerify1.js`](5%20-%20Save%20File/uhdVerify1.js) | [Flow JSON](../baseline/5%20-%20Save%20File.json) |
 | 5 - Save File | `xDmRs2y58` | Save File - JS Radarr verified cleanup 🧮 | [`xDmRs2y58.js`](5%20-%20Save%20File/xDmRs2y58.js) | [Flow JSON](../baseline/5%20-%20Save%20File.json) |

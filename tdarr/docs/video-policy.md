@@ -18,16 +18,27 @@ A CQ live-size error sets `low_bitrate_skip` and proceeds to Save File. Other en
 
 Prefer HEVC in MKV and preserve display dimensions, aspect, cadence, bit depth, and color characteristics. Probe program streams directly. Allow audio and container work with video copied when the video policy calls for it. Assess container-size changes separately from the video encode decision.
 
-## Proposed UHD gate and first tests
+## UHD flow changes
 
-Classify the program video before Prep or any output writes. Carry the classification through retries, and require a final source/output check before staging.
+The development flow classifies the program stream under the UHD movie root before Prep, including MKV input and Prep retry entry. It uses FFprobe stream signaling and checks metadata throughout the video bitstream. It holds ambiguous streams, unknown signaling, Dolby Vision, and unsupported registered HDR metadata. Supported HEVC goes around Video's encoder selection. A failed copy-path Prep attempt stops before the fallback remux ladder.
+
+Save File checks copied HEVC codec parameters, color and geometry, and every video packet's hash, duration, and relative presentation time before review or staging. A changed file or an unverifiable comparison stops the job. This check can also hold a remux whose container changes codec parameters or time precision. SDR AVC continues through the existing Video settings.
+
+A Matroska remux can clear the HEVC configuration record's array completeness flags. Save File accepts this change for VPS, SPS, PPS, and SEI arrays when every other configuration byte, every video packet, and relative timing match.
+
+The UHD video-copy path skips Prep's in-place Matroska track-statistics update. Other Prep operations continue through the existing working-file path.
+
+On that path Save File also skips its legacy track-statistics update after verification. The marker checks the verified working-file digest before editing container tags, then records the resulting digest for staging and import.
+
+## UHD validation and rollout
 
 | Input | First test |
 |---|---|
 | SDR AVC | Isolated HEVC encode. Compare motion, grain, and dark scenes. |
 | SDR HEVC | Prefer video copy; confirm no unintended encode. |
-| HDR10 HEVC | Copy first; compare bit depth, primaries, transfer, matrix, mastering and light metadata where present. |
-| Dolby Vision, HDR10+, hybrid or unknown HDR | Hold before Prep or writes until the classification, profile, layers, metadata, and playback are verified. |
+| HDR10 HEVC | Copy first. Compare bit depth, primaries, transfer, matrix, and available mastering and light metadata. |
+| HDR10+ HEVC | Copy only for in-band SMPTE ST 2094-40 application 4 version 1 with a supported HDR10 base. Require exact video packet coverage and unchanged codec parameters. |
+| Dolby Vision, layered video, or unknown HDR | Hold before Prep or writes until the classification, profile, layers, metadata, and playback are verified. |
 
 Record source/output duration, frame count, streams, language, flags, and marker. For copy paths compare video packet hashes and timestamps. Verify playback, A/V sync, and seeking on the Plex chain in addition to software checks.
 

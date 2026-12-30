@@ -1206,6 +1206,34 @@
         "x": 636,
         "y": -1584
       }
+    },
+    {
+      "name": "UHD - Classify program video before Prep",
+      "sourceRepo": "Community",
+      "pluginName": "customFunction",
+      "version": "1.0.0",
+      "inputsDB": {
+        "code": "// Identify UHD before Prep, independent of the container extension.\nmodule.exports = async (args) => {\n  const fs = require('fs').promises;\n  const path = require('path');\n  const exec = require('util').promisify(require('child_process').execFile);\n  const user = args.variables.user = args.variables.user || {};\n  const lib = args.userVariables?.library || {};\n  const original = args.originalLibraryFile || args.inputFileObj;\n  const source = String(original?._id || '');\n  const result = n => ({ outputFileObj: args.inputFileObj, outputNumber: n, variables: args.variables });\n  const uhdRoot = '/sanitized/tdarr/media/movies/uhd/';\n  if (!source.startsWith(uhdRoot)) return result(1);\n  const check = (condition, message) => { if (!condition) throw new Error(message); };\n  const identity = stat => [stat.dev, stat.ino, stat.size, stat.mtimeMs, stat.ctimeMs].join(':');\n  let tool = 'source inspection';\n  try {\n    check(path.normalize(source) === source && await fs.realpath(source) === source, 'UHD source must resolve directly inside the library');\n    const before = await fs.lstat(source);\n    check(before.isFile() && before.size > 0, 'Expected a regular UHD source');\n    const fingerprint = identity(before);\n    if (user.uhd_video_policy) {\n      check(user.uhd_video_policy.source === source && user.uhd_video_policy.fingerprint === fingerprint, 'UHD source changed during this job');\n      check(user.uhd_video_policy.mode !== 'copy', 'UHD video-copy Prep failed; stop before the fallback remux ladder');\n      return result(1);\n    }\n\n    tool = 'ffprobe';\n    const { stdout } = await exec(String(lib.tdarr_ffprobe_path || 'ffprobe'),\n      ['-v', 'error', '-show_streams', '-of', 'json', source], { timeout: 120000, maxBuffer: 4 * 1024 * 1024 });\n    const videos = JSON.parse(stdout).streams.filter(s => s.codec_type === 'video' && !s.disposition?.attached_pic);\n    check(videos.length === 1, 'Expected exactly one program video stream');\n    const video = videos[0];\n    check(video.width >= 3800 || video.height >= 2100, 'Expected UHD program video');\n    check(['hevc', 'h264'].includes(video.codec_name), 'Unsupported UHD video codec');\n    const sideData = (video.side_data_list || []).map(s => String(s.side_data_type || ''));\n    const streamHdr10Plus = 'HDR Dynamic Metadata SMPTE2094-40 (HDR10+)';\n    check(!sideData.some(type => type !== streamHdr10Plus && /dovi|dolby|dynamic hdr|hdr dynamic|hdr10\\+/i.test(type))\n      && !/^(dvhe|dvh1|dvav|dva1)$/i.test(video.codec_tag_string || ''), 'Dolby Vision or unsupported dynamic HDR requires review');\n\n    // Examine metadata NAL units throughout the file without decoding the picture.\n    // Allow standard GA94 captions and recognized HDR10+ only.\n    tool = 'ffmpeg metadata inspection';\n    const hevc = video.codec_name === 'hevc';\n    const format = hevc ? 'hevc' : 'h264';\n    const filter = format + '_mp4toannexb,filter_units=pass_types=' + (hevc ? '39-40|62-63' : '6|25');\n    const metadata = (await exec(String(args.ffmpegPath || 'ffmpeg'),\n      ['-v', 'error', '-xerror', '-nostdin', '-i', source, '-map', '0:' + video.index,\n        '-c:v', 'copy', '-bsf:v', filter, '-f', format, 'pipe:1'],\n      { encoding: 'buffer', timeout: 900000, maxBuffer: 32 * 1024 * 1024 })).stdout;\n    const annexB = metadata.toString('latin1').split(/\\x00\\x00(?:\\x00)?\\x01/);\n    check(annexB[0] === '' && (!metadata.length || annexB.length > 1), 'Expected Annex B video metadata');\n    let mastering = (video.side_data_list || []).some(s => s.side_data_type === 'Mastering display metadata');\n    let hdrMetadata = mastering || (video.side_data_list || []).some(s => s.side_data_type === 'Content light level metadata');\n    // CTA-861 HDR10+: country B5, provider 003C, oriented code 0001, application 4, version 1.\n    const hdr10PlusHeader = '\\xb5\\x00\\x3c\\x00\\x01\\x04\\x01';\n    let hdr10Plus = false;\n    for (const nal of annexB.slice(1)) {\n      const headerSize = hevc ? 2 : 1;\n      check(nal.length > headerSize, 'Malformed video metadata NAL unit');\n      const type = hevc ? (nal.charCodeAt(0) >> 1) & 63 : nal.charCodeAt(0) & 31;\n      check(hevc ? (type === 39 || type === 40) && !(nal.charCodeAt(0) & 1) && !(nal.charCodeAt(1) & 248) : type === 6,\n        'Dolby Vision or layered video requires review');\n      const rbsp = nal.slice(headerSize).replace(/\\x00\\x00\\x03/g, '\\x00\\x00');\n      let offset = 0;\n      const lengthValue = () => {\n        let value = 0;\n        while (rbsp.charCodeAt(offset) === 255) { value += 255; offset++; }\n        check(offset < rbsp.length, 'Malformed video metadata payload length');\n        return value + rbsp.charCodeAt(offset++);\n      };\n      while (offset < rbsp.length && !/^\\x80\\x00*$/.test(rbsp.slice(offset))) {\n        const payloadType = lengthValue();\n        const size = lengthValue();\n        check(offset + size <= rbsp.length, 'Truncated video metadata payload');\n        const payload = rbsp.slice(offset, offset + size);\n        offset += size;\n        if (payloadType === 4 && !payload.startsWith('\\xb5\\x00\\x31GA94\\x03')) {\n          const header = Buffer.from(payload.slice(0, 7), 'latin1').toString('hex');\n          check(hevc && payload.startsWith(hdr10PlusHeader), 'Unsupported ITU-T T.35 header: ' + header);\n          check(payload.length >= 22 && (payload.charCodeAt(7) >> 6) > 0, 'Truncated or invalid HDR10+ payload');\n          hdr10Plus = true;\n        }\n        check(payloadType !== 147, 'Alternative transfer signaling requires review');\n        if (payloadType === 137) mastering = true;\n        if (payloadType === 137 || payloadType === 144) hdrMetadata = true;\n      }\n    }\n\n    const hdr10 = hevc && video.color_transfer === 'smpte2084' && video.color_primaries === 'bt2020'\n      && video.color_space === 'bt2020nc' && video.pix_fmt === 'yuv420p10le' && mastering;\n    check(!sideData.includes(streamHdr10Plus) || hdr10Plus, 'Expected in-band HDR10+ payload');\n    check(!hdr10Plus || hdr10, 'HDR10+ requires a supported HDR10 base layer');\n    const sdr = !hdrMetadata && ['bt709', 'smpte170m', 'bt470bg', 'iec61966-2-1'].includes(video.color_transfer)\n      && ['bt709', 'smpte170m', 'bt470bg'].includes(video.color_primaries)\n      && ['bt709', 'smpte170m', 'bt470bg'].includes(video.color_space)\n      && ['yuv420p', 'yuv420p10le'].includes(video.pix_fmt);\n    check(hdr10 || sdr, 'Unknown or unsupported UHD color signaling');\n    check(identity(await fs.lstat(source)) === fingerprint, 'UHD source changed during classification');\n    const mode = hevc ? 'copy' : 'encode';\n    user.uhd_video_policy = { source, fingerprint, mode, classification: hdr10Plus ? 'HDR10+' : hdr10 ? 'HDR10' : 'SDR' };\n    user.uhd_video_copy = String(mode === 'copy');\n    args.jobLog('[UHD] ' + user.uhd_video_policy.classification + ' ' + video.codec_name + ': ' + mode);\n    return result(1);\n  } catch (error) {\n    args.jobLog('[UHD] HOLD: ' + (error.cmd ? tool + ' failed' : error.message));\n    return result(2);\n  }\n};"
+      },
+      "fpEnabled": true,
+      "id": "uhdProbe01",
+      "position": {
+        "x": 550,
+        "y": 270
+      }
+    },
+    {
+      "name": "UHD - Hold before Prep",
+      "sourceRepo": "Community",
+      "pluginName": "failFlow",
+      "version": "1.0.0",
+      "inputsDB": {},
+      "fpEnabled": true,
+      "id": "uhdInHold1",
+      "position": {
+        "x": 820,
+        "y": 270
+      }
     }
   ],
   "flowEdges": [
@@ -1254,7 +1282,7 @@
     {
       "source": "2kU0j98XT",
       "sourceHandle": "1",
-      "target": "QVy9g0ntp",
+      "target": "uhdProbe01",
       "targetHandle": null,
       "id": "-Fg60KVtk"
     },
@@ -1887,6 +1915,27 @@
       "sourceHandle": "err1",
       "target": "skipInputErr",
       "targetHandle": null
+    },
+    {
+      "source": "uhdProbe01",
+      "sourceHandle": "1",
+      "target": "QVy9g0ntp",
+      "targetHandle": null,
+      "id": "uhdProbeOk"
+    },
+    {
+      "source": "uhdProbe01",
+      "sourceHandle": "2",
+      "target": "uhdInHold1",
+      "targetHandle": null,
+      "id": "uhdHold001"
+    },
+    {
+      "source": "uhdProbe01",
+      "sourceHandle": "err1",
+      "target": "uhdInHold1",
+      "targetHandle": null,
+      "id": "uhdHoldErr"
     }
   ],
   "isUiLocked": false

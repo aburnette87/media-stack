@@ -1368,6 +1368,23 @@
         "x": 891.4005413265049,
         "y": 1866.731113550828
       }
+    },
+    {
+      "name": "UHD - Skip in-place tags on the original video copy source",
+      "sourceRepo": "Community",
+      "pluginName": "checkFlowVariable",
+      "version": "1.0.0",
+      "inputsDB": {
+        "variable": "{{{args.variables.user.uhd_video_copy}}}",
+        "value": "true",
+        "condition": "=="
+      },
+      "fpEnabled": true,
+      "id": "uhdPrepTag",
+      "position": {
+        "x": 236,
+        "y": -468
+      }
     }
   ],
   "flowEdges": [
@@ -1549,7 +1566,7 @@
     {
       "source": "AZnEHlAaQ",
       "sourceHandle": "1",
-      "target": "CRbRhtXaL",
+      "target": "uhdPrepTag",
       "targetHandle": null,
       "id": "2mFURzd_z"
     },
@@ -2161,6 +2178,20 @@
       "sourceHandle": "1",
       "target": "vqPIXNyua",
       "targetHandle": null
+    },
+    {
+      "source": "uhdPrepTag",
+      "sourceHandle": "1",
+      "target": "wpTkxtpa6",
+      "targetHandle": null,
+      "id": "uhdPrepYes"
+    },
+    {
+      "source": "uhdPrepTag",
+      "sourceHandle": "2",
+      "target": "CRbRhtXaL",
+      "targetHandle": null,
+      "id": "uhdPrepNo1"
     }
   ],
   "isUiLocked": false
