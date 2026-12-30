@@ -35,7 +35,7 @@ module.exports = async (args) => {
   const fingerprint = (stat) =>
     [stat.dev, stat.ino, stat.size, stat.mtimeMs, stat.ctimeMs].join(':');
 
-  const snapshot = async (file) => {
+  const probeVideo = async (file) => {
     const options = { timeout: 120000, maxBuffer: 4 * 1024 * 1024 };
     const { stdout } = await exec(
       probe,
@@ -43,6 +43,7 @@ module.exports = async (args) => {
         '-v',
         'error',
         '-show_streams',
+        '-show_data',
         '-show_data_hash',
         'sha256',
         '-of',
@@ -60,24 +61,80 @@ module.exports = async (args) => {
         videos[0].extradata_hash,
       'Expected one HEVC program stream with codec parameters',
     );
-    const video = videos[0];
-    const fields = [
-      'width',
-      'height',
-      'sample_aspect_ratio',
-      'pix_fmt',
-      'field_order',
-      'color_range',
-      'color_space',
-      'color_transfer',
-      'color_primaries',
-      'chroma_location',
-      'r_frame_rate',
-      'side_data_list',
-      'extradata_hash',
-    ];
-    const metadata = JSON.stringify(fields.map((key) => video[key]));
-    const packets = createHash('sha256');
+    return videos[0];
+  };
+
+  const readCodecPrivate = (video) => {
+    const chunks = [];
+    let offset = 0;
+    for (const line of String(video.extradata || '')
+      .trim()
+      .split('\n')) {
+      const match =
+        /^([a-f0-9]+):\s+((?:[a-f0-9]{2,4} )*[a-f0-9]{2,4})(?:\s{2,}|$)/i.exec(
+          line,
+        );
+      check(
+        match && Number.parseInt(match[1], 16) === offset,
+        'Unexpected HEVC codec-private hex dump',
+      );
+      const bytes = Buffer.from(match[2].replace(/ /g, ''), 'hex');
+      chunks.push(bytes);
+      offset += bytes.length;
+    }
+    const data = Buffer.concat(chunks);
+    const hash = 'SHA256:' + createHash('sha256').update(data).digest('hex');
+    check(
+      data.length === video.extradata_size &&
+        video.extradata_hash.toLowerCase() === hash.toLowerCase(),
+      'HEVC codec-private dump does not match the probe hash',
+    );
+    return data;
+  };
+
+  const verifyCodecPrivate = (before, after) => {
+    if (before.extradata_hash === after.extradata_hash) return;
+    check(
+      /\.mkv$/i.test(source) && /\.mkv$/i.test(candidate),
+      'Copied HEVC codec data differs',
+    );
+    const original = readCodecPrivate(before);
+    const output = readCodecPrivate(after);
+    check(
+      original.length >= 23 &&
+        original[0] === 1 &&
+        original.length === output.length,
+      'Expected matching HEVC configuration record sizes',
+    );
+    let offset = 23;
+    for (let array = 0; array < original[22]; array++) {
+      check(offset + 3 <= original.length, 'Truncated HEVC parameter array');
+      const type = original[offset] & 63;
+      const incomplete = original[offset] & 127;
+      // Matroska remuxing can clear array_completeness. Keep every NAL byte and all other flags.
+      if ([32, 33, 34, 39, 40].includes(type) && output[offset] === incomplete)
+        original[offset] = incomplete;
+      const count = original.readUInt16BE(offset + 1);
+      offset += 3;
+      for (let nal = 0; nal < count; nal++) {
+        check(offset + 2 <= original.length, 'Truncated HEVC NAL size');
+        const size = original.readUInt16BE(offset);
+        check(
+          size >= 2 && offset + 2 + size <= original.length,
+          'Invalid HEVC configuration NAL size',
+        );
+        offset += 2 + size;
+      }
+    }
+    check(
+      offset === original.length && original.equals(output),
+      'Copied HEVC codec data differs beyond array completeness flags',
+    );
+  };
+
+  const packetSnapshot = async (file, streamIndex) => {
+    const content = createHash('sha256');
+    const timing = createHash('sha256');
     let start;
     let count = 0;
     const process = child.spawn(
@@ -86,7 +143,7 @@ module.exports = async (args) => {
         '-v',
         'error',
         '-select_streams',
-        String(video.index),
+        String(streamIndex),
         '-show_packets',
         '-show_entries',
         'packet=pts_time,duration_time,data_hash:packet_side_data=',
@@ -123,11 +180,11 @@ module.exports = async (args) => {
           'Missing video packet timestamp, duration or hash',
         );
         if (start === undefined) start = pts;
-        packets.update(
+        content.update(data.data_hash);
+        timing.update(
           [
             Math.round((pts - start) * 1000000),
             Math.round(duration * 1000000),
-            data.data_hash,
           ].join(':') + '\n',
         );
         count++;
@@ -136,7 +193,11 @@ module.exports = async (args) => {
     } finally {
       if (process.exitCode === null) process.kill();
     }
-    return { metadata, count, digest: packets.digest('hex') };
+    return {
+      count,
+      content: content.digest('hex'),
+      timing: timing.digest('hex'),
+    };
   };
 
   try {
@@ -162,11 +223,41 @@ module.exports = async (args) => {
         !real.startsWith('/sanitized/tdarr/media/movies/'),
       'Expected an independent MKV copy outside the movie source tree',
     );
-    const original = await snapshot(source);
-    const output = await snapshot(candidate);
+    const originalVideo = await probeVideo(source);
+    const copiedVideo = await probeVideo(candidate);
+    const fields = [
+      'width',
+      'height',
+      'sample_aspect_ratio',
+      'pix_fmt',
+      'field_order',
+      'color_range',
+      'color_space',
+      'color_transfer',
+      'color_primaries',
+      'chroma_location',
+      'r_frame_rate',
+      'side_data_list',
+    ];
+    const changed = fields.filter(
+      (key) =>
+        JSON.stringify(originalVideo[key]) !== JSON.stringify(copiedVideo[key]),
+    );
     check(
-      JSON.stringify(original) === JSON.stringify(output),
-      'Copied video parameters, packets or relative timing differ from the original',
+      changed.length === 0,
+      'Copied video stream parameters differ: ' + changed.join(', '),
+    );
+    verifyCodecPrivate(originalVideo, copiedVideo);
+    const original = await packetSnapshot(source, originalVideo.index);
+    const output = await packetSnapshot(candidate, copiedVideo.index);
+    check(original.count === output.count, 'Copied video packet count differs');
+    check(
+      original.content === output.content,
+      'Copied video packet bytes differ',
+    );
+    check(
+      original.timing === output.timing,
+      'Copied video relative timestamps or packet durations differ',
     );
     const hash = createHash('sha256');
     for await (const chunk of fs.createReadStream(candidate))
