@@ -6,7 +6,7 @@ import badge from '../../tdarr/userscripts/tdarr-deployment-badge.user.js';
 const { appearance, mount, start } = badge;
 const site = { base: '/tdarr/', metadata: '/tdarr/deployment.json' };
 const origin = 'https://tdarr.example.invalid';
-const fixture = '<div id="root"><nav><a href="#/">Home</a><a href="#/flows/">Flows</a></nav></div>';
+const fixture = '<div id="root"><nav><a href="#/">Home</a><button>Overview</button><a href="#/flows/">Flows</a></nav></div>';
 const id = 'media-stack-tdarr-deployment';
 const commit = 'abcdef01'.repeat(5);
 const observedAt = '2026-12-29T15:00:00.000Z';
@@ -25,7 +25,9 @@ test('renders deployment details, uses local time, and keeps one badge across ro
   const doc = win.document;
   try {
     const first = mount(win, site, view, now);
-    assert.equal(first.firstElementChild.textContent, '● Verified · feature/fixture · abcdef01');
+    assert.equal(first.firstElementChild.getAttribute('aria-label'), '● Verified · feature/fixture · abcdef01');
+    assert.equal(first.nextElementSibling.textContent, 'Home');
+    assert.equal(first.nextElementSibling.nextElementSibling.textContent, 'Overview');
     assert.match(first.textContent, /Fixture Operator/);
     assert.ok(first.textContent.includes(new Date(observedAt).toLocaleString()));
     assert.ok(first.textContent.includes(commit));
@@ -66,10 +68,19 @@ test('handles unavailable and stale metadata, and assigns the requested colors',
     style('in_progress').color, style('failed').color, unknown.color]).size, 5);
 });
 
-test('matches explicit origin and base and automatically remounts on a React-style rerender', async () => {
+test('switches to a fixed-height color box on sidebar resize and remounts on rerender', async () => {
   const dom = new JSDOM(fixture, { url: origin + '/tdarr/#/', pretendToBeVisual: true });
   const win = dom.window;
   const doc = win.document;
+  let width = 224;
+  let onResize;
+  let observed;
+  win.HTMLElement.prototype.getBoundingClientRect = () => ({ width });
+  win.ResizeObserver = class {
+    constructor(callback) { onResize = callback; }
+    observe(target) { observed = target; }
+    disconnect() { observed = undefined; }
+  };
   const nextBadge = () => new Promise((resolve, reject) => {
     const timer = setTimeout(() => { observer.disconnect(); reject(new Error('Badge was not mounted')); }, 2000);
     const observer = new win.MutationObserver(() => {
@@ -94,11 +105,34 @@ test('matches explicit origin and base and automatically remounts on a React-sty
     const firstBadge = nextBadge();
     start(win, { [origin]: site });
     const first = await firstBadge;
+    const summary = first.firstElementChild;
+    const height = summary.style.height;
+    const label = summary.firstElementChild;
+    assert.equal(observed, summary);
+    assert.equal(label.style.display, 'block');
+    width = 44;
+    onResize();
+    await new Promise((resolve) => win.requestAnimationFrame(resolve));
+    assert.equal(label.style.display, 'none');
+    assert.equal(summary.style.backgroundColor, summary.style.borderColor);
+    assert.equal(summary.style.height, height);
+    assert.match(summary.getAttribute('aria-label'), /feature\/fixture/);
+    summary.click();
+    assert.equal(first.open, true);
+    width = 224;
+    onResize();
+    await new Promise((resolve) => win.requestAnimationFrame(resolve));
+    assert.equal(label.style.display, 'block');
+    assert.notEqual(summary.style.backgroundColor, summary.style.borderColor);
+    assert.equal(summary.style.height, height);
+
     start(win, { [origin]: site });
     assert.equal(calls, 1);
     const rerender = nextBadge();
     doc.body.innerHTML = fixture;
-    assert.notEqual(await rerender, first);
+    const remounted = await rerender;
+    assert.notEqual(remounted, first);
+    assert.equal(observed, remounted.firstElementChild);
     assert.equal(doc.querySelectorAll('#' + id).length, 1);
   } finally { win.close(); }
 });

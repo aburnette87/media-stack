@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Tdarr deployment badge
 // @namespace    https://github.com/aburnette87/media-stack
-// @version      1.0.0
+// @version      1.1.0
 // @description  Show verified flow deployment metadata on the Tdarr Home dashboard.
 // @match        https://tdarr.example.invalid/*
 // @grant        none
@@ -19,6 +19,7 @@
   const id = 'media-stack-tdarr-deployment';
   const installed = Symbol.for(id);
   const maxAge = 180_000;
+  const compactWidth = 112;
   const labels = {
     verified: 'Verified', in_progress: 'Deploying', drift: 'Configuration drift',
     mixed: 'Mixed flow versions', partial: 'Partial deployment', failed: 'Deployment failed',
@@ -47,6 +48,13 @@
     return iso && Number.isFinite(Date.parse(iso)) ? new Date(iso).toLocaleString() : 'Unavailable';
   }
 
+  function sizeBadge(summary) {
+    const width = summary.getBoundingClientRect().width;
+    const compact = width > 0 && width < compactWidth;
+    summary.firstElementChild.style.display = compact ? 'none' : 'block';
+    summary.style.backgroundColor = compact ? summary.style.borderColor : '#212529';
+  }
+
   function fill(badge, view, state) {
     const doc = badge.ownerDocument;
     const [summary, panel] = badge.children;
@@ -55,8 +63,13 @@
     const sha = typeof info?.commit === 'string' ? info.commit : '';
     summary.style.color = color;
     summary.style.borderColor = color;
-    summary.textContent = ['● ' + label, info?.branch, sha.slice(0, 8)].filter(Boolean).join(' · ');
-    summary.title = summary.textContent;
+    const [heading, branchLine] = summary.firstElementChild.children;
+    heading.firstElementChild.textContent = '● ' + label;
+    heading.lastElementChild.textContent = sha.slice(0, 8);
+    branchLine.textContent = info?.branch ?? '';
+    const text = ['● ' + label, info?.branch, sha.slice(0, 8)].filter(Boolean).join(' · ');
+    summary.title = text;
+    summary.setAttribute('aria-label', text);
     panel.replaceChildren();
     function line(name, value) {
       const dt = doc.createElement('dt');
@@ -127,8 +140,22 @@
       badge.id = id;
       badge.style.cssText = 'margin:.25rem .4rem;color-scheme:dark;font:inherit;min-width:0';
       const summary = doc.createElement('summary');
-      summary.style.cssText = 'cursor:pointer;background:#212529;border:1px solid;border-radius:.35rem;' +
-        'padding:.28rem .4rem;list-style:none;overflow-wrap:anywhere;line-height:1.35';
+      summary.style.cssText = 'display:block;box-sizing:border-box;height:2.5rem;cursor:pointer;' +
+        'border:1px solid;border-radius:.35rem;padding:.2rem .4rem;overflow:hidden;font-size:.75rem;line-height:1rem';
+      const label = doc.createElement('span');
+      label.setAttribute('aria-hidden', 'true');
+      const heading = doc.createElement('span');
+      heading.style.cssText = 'display:flex;justify-content:space-between;gap:.35rem';
+      const status = doc.createElement('span');
+      const ellipsis = 'overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0';
+      status.style.cssText = ellipsis;
+      const branch = doc.createElement('span');
+      branch.style.cssText = 'display:block;' + ellipsis;
+      const commit = doc.createElement('span');
+      commit.style.cssText = 'flex-shrink:0;font-family:monospace';
+      heading.append(status, commit);
+      label.append(heading, branch);
+      summary.append(label);
       const panel = doc.createElement('dl');
       panel.style.cssText = 'position:fixed;z-index:1100;top:1rem;right:1rem;width:min(28rem, calc(100vw - 2rem));' +
         'max-height:calc(100vh - 2rem);overflow:auto;background:#212529;color:#f1f3f5;border:1px solid #495057;' +
@@ -138,9 +165,9 @@
       badge.addEventListener('keydown', (event) => {
         if (event.key === 'Escape' && badge.open) { badge.open = false; summary.focus(); }
       });
-      anchor.after(badge);
-    } else if (anchor.nextElementSibling !== badge) {
-      anchor.after(badge);
+      anchor.before(badge);
+    } else if (anchor.previousElementSibling !== badge) {
+      anchor.before(badge);
     }
     const state = appearance(view, now);
     if (badge.deploymentView !== view || badge.deploymentLabel !== state.label) {
@@ -154,6 +181,7 @@
       close.addEventListener('click', () => { badge.open = false; badge.firstElementChild.focus(); });
       badge.lastElementChild.append(close);
     }
+    sizeBadge(badge.firstElementChild);
     return badge;
   }
 
@@ -167,10 +195,20 @@
     let view;
     let scheduled = false;
     let reading = false;
+    let observedSummary;
+    const resize = typeof win.ResizeObserver === 'function' && new win.ResizeObserver(schedule);
     function schedule() {
       if (scheduled) return;
       scheduled = true;
-      win.requestAnimationFrame(() => { scheduled = false; mount(win, site, view); });
+      win.requestAnimationFrame(() => {
+        scheduled = false;
+        const summary = mount(win, site, view)?.firstElementChild;
+        if (resize && summary !== observedSummary) {
+          resize.disconnect();
+          if (summary) resize.observe(summary);
+          observedSummary = summary;
+        }
+      });
     }
     async function refresh() {
       if (reading) return;
