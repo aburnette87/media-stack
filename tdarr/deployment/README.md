@@ -47,3 +47,16 @@ The standalone verifier writes a JSON report and exits unsuccessfully for any st
 The endpoint serves GET `/deployment.json` only. It exposes deployment identities and hashes without flow content or Tdarr credentials. The badge shows green for verified main, orange for verified development, blue while applying, red for mixed, drift, failed or partial, and gray for unavailable or stale states.
 
 ![Badge above Home in expanded and collapsed sidebars with sample deployment details](badge-preview.png)
+
+## Start the local badge automatically on Windows
+
+For a badge on one Windows PC, keep the verifier and Caddy on loopback. Add two Windows Task Scheduler tasks with **At log on** triggers for the Windows account that runs Edge. Choose **Run only when user is logged on**, leave **Run with highest privileges** clear, and remove the execution time limit so the tasks can keep running.
+
+| Task | Action | Working directory |
+| --- | --- | --- |
+| `Media Stack - Tdarr verifier` | Run Node.js with `scripts/tdarr/verify-deployment.mjs --env-file <private-root-env> --serve-port 8765`. Use absolute paths to Node.js, the script, and the environment file. | The primary `media-stack` checkout. |
+| `Media Stack - Caddy` | Run Caddy with `run --config <Caddyfile> --adapter caddyfile`. Use absolute paths to the executable and the existing loopback proxy configuration. | The directory containing the Caddyfile. |
+
+The verifier needs read access to the private deployment state under the same Windows account and launch context as the scheduled task. Use a user-owned directory outside Git and restrict its permissions. When relocating existing state, copy and check the hashes of the manifest and all private attempt snapshots before changing `TDARR_DEPLOYMENT_STATE_DIR` in the ignored root `.env`. Preserve the original copies.
+
+Run both tasks from Task Scheduler to check setup. Confirm both show **Running**, then open [the badge metadata](http://127.0.0.1:8766/deployment.json) and check the branch, commit, and verification status. Open [Tdarr Home](http://127.0.0.1:8766/#/) in the Edge profile with the configured userscript. Both tasks start after Windows sign-in, and this loopback URL is scoped to the same PC.
