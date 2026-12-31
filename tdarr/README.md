@@ -15,3 +15,5 @@ The [implementation audit](docs/implementation-audit.md) records the verified Td
 ## Handoff
 
 [Decisions](docs/decisions.md) records the policies accepted for the handoff. The [roadmap](docs/roadmap.md) sequences development and rollout. Start with a locally tested manager and library path resolver, then wire early video classification and explicit copy/encode decisions into the shared flows. Follow the [operating permissions](../docs/permissions.md) for live writes and repository operations.
+
+See the [deployment operator guide](deployment/README.md) for Git source verification, rollback tracking, and the optional Home dashboard badge.

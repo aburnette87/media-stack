@@ -10,3 +10,7 @@
 Plan a separately authorized rollout of Tdarr authentication. The current server runs with `auth=false`. The inventory checker accepts an empty `TDARR_API_KEY` and omits the authentication header. Before enabling authentication, confirm the procedure for the installed version, prepare private credentials for the server's three workers and API clients, and document rollback. Validate CT 222 transcoding and CTs 223–224 health checks after an authorized change. [Tdarr authentication documentation](https://docs.tdarr.io/docs/other/authentication/)
 
 See the [Tdarr roadmap](../tdarr/docs/roadmap.md) for the full seven-library sequence.
+
+## Tdarr deployment visibility
+
+Validate the [deployment tooling and badge](tdarr-deployment.md) on an isolated Tdarr instance before separately authorizing the operator-host verifier, same-origin proxy route, and userscript rollout. UHD remains the next major flow milestone.
