@@ -1142,6 +1142,22 @@
         "x": 431.9503380659661,
         "y": 268.64314446123984
       }
+    },
+    {
+      "name": "Save File - Complete retained-file skip",
+      "sourceRepo": "Community",
+      "pluginName": "goToFlow",
+      "version": "2.0.0",
+      "inputsDB": {
+        "flowId": "htpX8Ypt1",
+        "pluginId": "radKeepHD1"
+      },
+      "fpEnabled": true,
+      "id": "radKeepJump",
+      "position": {
+        "x": 900,
+        "y": 1806
+      }
     }
   ],
   "flowEdges": [
@@ -1886,6 +1902,13 @@
       "target": "3lzJCICtW",
       "targetHandle": null,
       "id": "uhdSaveNo1"
+    },
+    {
+      "id": "radKeepRoute",
+      "source": "skipSaveEnd",
+      "sourceHandle": "1",
+      "target": "radKeepJump",
+      "targetHandle": null
     }
   ],
   "isUiLocked": false

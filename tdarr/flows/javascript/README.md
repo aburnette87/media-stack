@@ -17,11 +17,11 @@ npm run tdarr:js:check
 
 ## Counts
 
-**Total custom functions:** 21
+**Total custom functions:** 22
 
 | Flow | Custom functions | Source JSON |
 | --- | ---: | --- |
-| 1 - Input | 3 | [Flow JSON](../baseline/1%20-%20Input.json) |
+| 1 - Input | 4 | [Flow JSON](../baseline/1%20-%20Input.json) |
 | 2 - Prep | 1 | [Flow JSON](../baseline/2%20-%20Prep.json) |
 | 3 - Audio | 4 | [Flow JSON](../baseline/3%20-%20Audio.json) |
 | 4 - Video | 1 | [Flow JSON](../baseline/4%20-%20Video.json) |
@@ -32,6 +32,7 @@ npm run tdarr:js:check
 | Flow | Node ID | Node name | JavaScript | Source JSON |
 | --- | --- | --- | --- | --- |
 | 1 - Input | `MUG7XwH6W` | Input File - JS Check Processing Marker 🧮 | [`MUG7XwH6W.js`](1%20-%20Input/MUG7XwH6W.js) | [Flow JSON](../baseline/1%20-%20Input.json) |
+| 1 - Input | `radKeepHD1` | Input - Verify retained HD file and unmonitor in Radarr | [`radKeepHD1.js`](1%20-%20Input/radKeepHD1.js) | [Flow JSON](../baseline/1%20-%20Input.json) |
 | 1 - Input | `skipInput1` | Input File - Import recovery guard and skip records 🧮 | [`skipInput1.js`](1%20-%20Input/skipInput1.js) | [Flow JSON](../baseline/1%20-%20Input.json) |
 | 1 - Input | `uhdProbe01` | UHD - Classify program video before Prep | [`uhdProbe01.js`](1%20-%20Input/uhdProbe01.js) | [Flow JSON](../baseline/1%20-%20Input.json) |
 | 2 - Prep | `fixMovTxt` | Prep - Convert mov&#95;text for MKV | [`fixMovTxt.js`](2%20-%20Prep/fixMovTxt.js) | [Flow JSON](../baseline/2%20-%20Prep.json) |
