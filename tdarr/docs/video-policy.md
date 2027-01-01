@@ -24,6 +24,8 @@ The development flow classifies the program stream under the UHD movie root befo
 
 Save File checks copied HEVC codec parameters, color and geometry, and every video packet's hash, duration, and relative presentation time before review or staging. A changed file or an unverifiable comparison stops the job. This check can also hold a remux whose container changes codec parameters or time precision. SDR AVC continues through the existing Video settings.
 
+The full-file metadata scan and each video packet probe budget two minutes plus one second per 16 MiB of the file being read, with a 15-minute minimum and a two-hour maximum per scan. Interrupted or incomplete scans still hold the job before the next write.
+
 A Matroska remux can clear the HEVC configuration record's array completeness flags. Save File accepts this change for VPS, SPS, PPS, and SEI arrays when every other configuration byte, every video packet, and relative timing match.
 
 The UHD video-copy path skips Prep's in-place Matroska track-statistics update. Other Prep operations continue through the existing working-file path.

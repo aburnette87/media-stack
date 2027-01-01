@@ -9,6 +9,8 @@
 5. The importer tracks the command in its journal, re-reads Radarr, and verifies the new file ID, profile, size, quality ID, codec, dimensions, destination, and final digest. An uncertain submission or transient `hasFile=false` calls for reconciliation before any resubmission.
 6. By default, the sanitized flow uses direct JavaScript unmonitoring. The optional native path hands off from the verified import to Notify Radarr or Sonarr and then to independent cleanup. Cleanup rechecks Radarr state and permanent bytes, removes matching temporary copies, and retains the journal.
 
+For UHD, each ManualImport polling attempt budgets 15 minutes plus one second per 8 MiB of staged media, with a one-hour minimum and a four-hour maximum. Other movie roots use one hour. A timeout preserves the staging file, backup, and command ID for an import-only retry.
+
 The importer reuses the original and backup hashes it computed in the same attempt if their device, inode, size, modification time, and change time still match before submission. A resumed prepared journal requires fresh hashes. After direct unmonitoring, cleanup can reuse the same attempt's staged and backup hashes when the path, digest, and file identity match. Changed files, native notification, and cleanup retries use full SHA-256 verification. Cleanup always hashes the permanent library file before deleting either temporary copy.
 
 ## Optional native Radarr refresh and unmonitor

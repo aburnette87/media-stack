@@ -102,15 +102,21 @@ test('cleanup preserves both temporary copies on permanent or changed-candidate 
   });
 });
 
-async function prepareImport({ resume = false, changeBeforeSubmit = false } = {}) {
+async function prepareImport({
+  resume = false, changeBeforeSubmit = false, resumeLargeUhd = false,
+} = {}) {
   const importer = flow.flowPlugins.find(plugin => plugin.id === 'radImport1').inputsDB.code;
-  const source = library + '/Fixture/Original.mkv';
-  const appSource = '/sanitized/manager/movies/Fixture/Original.mkv';
+  const folder = resumeLargeUhd ? '/uhd/Fixture' : '/Fixture';
+  const source = library + folder + '/Original.mkv';
+  const appSource = '/sanitized/manager/movies' + folder + '/Original.mkv';
   const appStaged = '/sanitized/manager/transcoded/movies/Fixture/Replacement.mkv';
   const original = bytes.get(backup);
   const replacement = bytes.get(staged);
-  const video = { width: 1920, height: 1080, codec: 'hevc' };
-  const quality = { quality: { id: 7, resolution: 1080 } };
+  const replacementSize = resumeLargeUhd ? 81013523895 : replacement.length;
+  const video = resumeLargeUhd
+    ? { width: 3840, height: 2160, codec: 'hevc' }
+    : { width: 1920, height: 1080, codec: 'hevc' };
+  const quality = { quality: { id: 7, resolution: video.height } };
   const movie = {
     id: 1, path: path.posix.dirname(appSource), hasFile: true, qualityProfileId: 5,
     movieFile: { id: 2, path: appSource, size: original.length, quality },
@@ -118,15 +124,20 @@ async function prepareImport({ resume = false, changeBeforeSubmit = false } = {}
   const journal = {
     version: 1, phase: 'prepared', movieId: 1, originalFileId: 2, source, staged, backup,
     stagedHash: sha256(replacement), originalHash: sha256(original),
-    size: replacement.length, video, quality, qualityProfileId: 5, languages: [{ id: 1 }],
+    size: replacementSize, video, quality, qualityProfileId: 5, languages: [{ id: 1 }],
   };
+  if (resumeLargeUhd) Object.assign(journal, { phase: 'submitted', commandId: 6 });
   const reads = [];
+  const polls = [];
+  let elapsedMs = 0;
   let submitted = 0, previewed = false;
+  const completed = () => resumeLargeUhd ? elapsedMs >= 116 * 60000 : submitted > 0;
   const importedMovie = { ...movie, monitored: false, movieFile: {
-    id: 3, size: replacement.length, quality,
-    path: '/sanitized/manager/movies/Fixture/Replacement.mkv',
-    mediaInfo: { resolution: '1920x1080', videoCodec: 'HEVC' },
+    id: 3, size: replacementSize, quality,
+    path: '/sanitized/manager/movies' + folder + '/Replacement.mkv',
+    mediaInfo: { resolution: `${video.width}x${video.height}`, videoCodec: 'HEVC' },
   } };
+  const finalPath = library + folder + '/Replacement.mkv';
   const modules = {
     path: path.posix,
     crypto: { createHash },
@@ -134,7 +145,7 @@ async function prepareImport({ resume = false, changeBeforeSubmit = false } = {}
       constants: { COPYFILE_EXCL: 1 },
       promises: {
         lstat: async (file, { bigint }) => {
-          const size = [staged, destination].includes(file) ? replacement.length : original.length;
+          const size = [staged, finalPath].includes(file) ? replacementSize : original.length;
           const ctime = file === backup && previewed && changeBeforeSubmit ? 12 : 11;
           return {
             size: bigint ? BigInt(size) : size, dev: 1n, ino: file === backup ? 2n : 3n,
@@ -144,7 +155,7 @@ async function prepareImport({ resume = false, changeBeforeSubmit = false } = {}
         },
         realpath: async file => file,
         readFile: async () => {
-          if (resume) return JSON.stringify(journal);
+          if (resume || resumeLargeUhd) return JSON.stringify(journal);
           throw Object.assign(new Error('Missing fixture journal'), { code: 'ENOENT' });
         },
         open: async () => ({ writeFile: async () => {}, sync: async () => {}, close: async () => {} }),
@@ -152,7 +163,7 @@ async function prepareImport({ resume = false, changeBeforeSubmit = false } = {}
       },
       createReadStream: file => {
         reads.push(file);
-        return Readable.from([[staged, destination].includes(file) ? replacement : original]);
+        return Readable.from([[staged, finalPath].includes(file) ? replacement : original]);
       },
     },
     http: { request: (url, opts, callback) => {
@@ -161,7 +172,7 @@ async function prepareImport({ resume = false, changeBeforeSubmit = false } = {}
         const action = url.pathname.split('/api/v3')[1];
         let body;
         if (action === '/movie') body = [movie];
-        if (action === '/movie/1') body = submitted ? importedMovie : movie;
+        if (action === '/movie/1') body = completed() ? importedMovie : movie;
         if (action === '/manualimport') {
           previewed = true;
           body = [{ path: appStaged, size: replacement.length, movie: { id: 1 } }];
@@ -170,7 +181,10 @@ async function prepareImport({ resume = false, changeBeforeSubmit = false } = {}
           submitted++;
           body = { id: 6 };
         }
-        if (action === '/command/6') body = { status: 'completed' };
+        if (action === '/command/6') {
+          polls.push(elapsedMs / 60000);
+          body = { status: completed() ? 'completed' : 'started' };
+        }
         const response = Readable.from([JSON.stringify(body)]);
         response.statusCode = 200;
         callback(response);
@@ -180,17 +194,26 @@ async function prepareImport({ resume = false, changeBeforeSubmit = false } = {}
     } },
   };
   const module = { exports: {} };
-  new Function('module', 'require', 'process', importer)(
+  class Clock extends Date {
+    static now() { return elapsedMs; }
+  }
+  const timer = (callback, delay) => {
+    if (delay !== 10000) return setTimeout(callback, delay);
+    elapsedMs += (elapsedMs === 0 ? 61 : 55) * 60000;
+    callback();
+  };
+  new Function('module', 'require', 'process', 'Date', 'setTimeout', importer)(
     module, name => modules[name], { env: { RADARR_API_KEY: 'fixture-key' } },
+    Clock, timer,
   );
   const user = { radarr_import_context: {
-    source, video, originalVideo: video, size: replacement.length, languages: journal.languages,
+    source, video, originalVideo: video, size: replacementSize, languages: journal.languages,
   } };
   const { outputNumber } = await module.exports({
     variables: { user }, userVariables: { library: { radarr_import_enabled: true } },
     originalLibraryFile: { _id: source }, inputFileObj: { _id: staged }, jobLog: () => {},
   });
-  return { reads, submitted, outputNumber, user };
+  return { reads, polls, submitted, outputNumber, user };
 }
 
 test('import verifies original and backup once on both fresh and prepared attempts', async () => {
@@ -211,4 +234,12 @@ test('import blocks submission if backup identity changes after hashing', async 
   assert.equal(outcome.submitted, 0);
   assert.match(outcome.user.radarr_import_error, /Original\/backup changed; import blocked/);
   assert.equal(outcome.user.radarr_cleanup_verified_copies, undefined);
+});
+
+test('a large UHD import resumes the recorded command and verifies completion after one hour', async () => {
+  const outcome = await prepareImport({ resumeLargeUhd: true });
+  assert.equal(outcome.outputNumber, 1, outcome.user.radarr_import_error);
+  assert.equal(outcome.submitted, 0);
+  assert.deepEqual(outcome.polls, [0, 61, 116]);
+  assert.equal(outcome.user.radarr_import_result.fileId, 3);
 });

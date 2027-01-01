@@ -19,22 +19,28 @@ function registeredSei(signature, body) {
 
 const hdr10PlusBody = Buffer.from('404000000001000000010000000100', 'hex');
 
-async function classify(metadata, stream = {}) {
+async function classify(metadata, stream = {}, { size = 3, killed = false } = {}) {
   const video = {
     index: 0, codec_type: 'video', codec_name: 'hevc', width: 3840, height: 2160,
     pix_fmt: 'yuv420p10le', color_transfer: 'smpte2084', color_primaries: 'bt2020', color_space: 'bt2020nc',
     side_data_list: [{ side_data_type: 'Mastering display metadata' }], ...stream,
   };
   const logs = [];
+  let metadataTimeout;
   const dependencies = {
     fs: { promises: { realpath: async () => source, lstat: async () => ({
-      dev: 1, ino: 2, size: 3, mtimeMs: 4, ctimeMs: 5, isFile: () => true,
+      dev: 1, ino: 2, size, mtimeMs: 4, ctimeMs: 5, isFile: () => true,
     }) } },
     path: path.posix,
     child_process: {},
-    util: { promisify: () => async (binary) => ({
-      stdout: binary === 'ffprobe' ? JSON.stringify({ streams: [video] }) : metadata,
-    }) },
+    util: { promisify: () => async (binary, _args, options) => {
+      if (binary === 'ffprobe') return { stdout: JSON.stringify({ streams: [video] }) };
+      metadataTimeout = options.timeout;
+      if (killed) throw Object.assign(new Error('Command failed'), {
+        cmd: 'ffmpeg', killed: true, signal: 'SIGKILL',
+      });
+      return { stdout: metadata };
+    } },
   };
   const module = { exports: {} };
   new Function('module', 'require', code)(module, name => dependencies[name]);
@@ -42,8 +48,21 @@ async function classify(metadata, stream = {}) {
     inputFileObj: { _id: source }, originalLibraryFile: { _id: source },
     variables: { user: {} }, jobLog: line => logs.push(line),
   });
-  return { ...result, logs };
+  return { ...result, logs, metadataTimeout };
 }
+
+test('metadata inspection budgets for large files while a killed scan still holds', async () => {
+  const metadata = registeredSei(header, hdr10PlusBody);
+  const small = await classify(metadata);
+  assert.equal(small.metadataTimeout, 900000);
+  const large = await classify(metadata, {}, { size: 80 * 1024 ** 3 });
+  assert.equal(large.metadataTimeout, 5240000);
+  assert.equal(large.outputNumber, 1);
+  const killed = await classify(metadata, {}, { size: 160 * 1024 ** 3, killed: true });
+  assert.equal(killed.metadataTimeout, 7200000);
+  assert.equal(killed.outputNumber, 2);
+  assert.match(killed.logs.at(-1), /metadata inspection timed out after 7200 seconds/);
+});
 
 test('version 1 HDR10+ on an HDR10 base is copy-only', async () => {
   const result = await classify(registeredSei(header, hdr10PlusBody));
