@@ -132,7 +132,15 @@ module.exports = async (args) => {
     );
   };
 
-  const packetSnapshot = async (file, streamIndex) => {
+  const packetSnapshot = async (file, streamIndex, size, label) => {
+    // The packet walk reads the whole file, including interleaved tracks.
+    const timeout = Math.min(
+      2 * 60 * 60 * 1000,
+      Math.max(
+        15 * 60 * 1000,
+        120000 + Math.ceil(size / (16 * 1024 * 1024)) * 1000,
+      ),
+    );
     const content = createHash('sha256');
     const timing = createHash('sha256');
     let start;
@@ -153,11 +161,11 @@ module.exports = async (args) => {
         'compact',
         file,
       ],
-      { stdio: ['ignore', 'pipe', 'ignore'], timeout: 900000 },
+      { stdio: ['ignore', 'pipe', 'ignore'], timeout, killSignal: 'SIGKILL' },
     );
     const done = new Promise((resolve) => {
-      process.once('error', () => resolve(false));
-      process.once('close', (code) => resolve(code === 0));
+      process.once('error', (error) => resolve(error.code || 'spawn error'));
+      process.once('close', (code, signal) => resolve(signal || code));
     });
     try {
       for await (const line of require('readline').createInterface({
@@ -189,7 +197,19 @@ module.exports = async (args) => {
         );
         count++;
       }
-      check((await done) && count > 0, 'Video packet probe failed');
+      const status = await done;
+      check(
+        status !== 'SIGKILL',
+        label +
+          ' video packet probe killed (deadline ' +
+          timeout / 1000 +
+          ' seconds)',
+      );
+      check(
+        status === 0,
+        label + ' video packet probe failed (' + status + ')',
+      );
+      check(count > 0, label + ' video packet probe returned no packets');
     } finally {
       if (process.exitCode === null) process.kill();
     }
@@ -206,8 +226,9 @@ module.exports = async (args) => {
       policy?.source === source && ['copy', 'encode'].includes(policy.mode),
       'Missing UHD video decision',
     );
+    const sourceStat = await fsp.lstat(source);
     check(
-      fingerprint(await fsp.lstat(source)) === policy.fingerprint,
+      fingerprint(sourceStat) === policy.fingerprint,
       'Original changed after classification',
     );
     if (policy.mode === 'encode') return result(1);
@@ -248,8 +269,18 @@ module.exports = async (args) => {
       'Copied video stream parameters differ: ' + changed.join(', '),
     );
     verifyCodecPrivate(originalVideo, copiedVideo);
-    const original = await packetSnapshot(source, originalVideo.index);
-    const output = await packetSnapshot(candidate, copiedVideo.index);
+    const original = await packetSnapshot(
+      source,
+      originalVideo.index,
+      sourceStat.size,
+      'Source',
+    );
+    const output = await packetSnapshot(
+      candidate,
+      copiedVideo.index,
+      before.size,
+      'Working file',
+    );
     check(original.count === output.count, 'Copied video packet count differs');
     check(
       original.content === output.content,

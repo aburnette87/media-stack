@@ -700,7 +700,21 @@ module.exports = async (args) => {
       log(`Submitted ManualImport command ${command.id}.`);
     }
     if (journal.phase === 'submitted') {
-      const deadline = Date.now() + cfg.waitMs;
+      // Budget for a UHD copy across mounts at 8 MiB/s plus 15 minutes.
+      const waitMs = source.startsWith(cfg.source + '/uhd/')
+        ? Math.min(
+            4 * 60 * 60 * 1000,
+            Math.max(
+              cfg.waitMs,
+              15 * 60 * 1000 +
+                Math.ceil(stagedStat.size / (8 * 1024 * 1024)) * 1000,
+            ),
+          )
+        : cfg.waitMs;
+      const deadline = Date.now() + waitMs;
+      log(
+        `Waiting up to ${waitMs / 1000} seconds for command ${journal.commandId}.`,
+      );
       let lastMessage = '';
       while (true) {
         const cmd = await api('GET', `/command/${journal.commandId}`);

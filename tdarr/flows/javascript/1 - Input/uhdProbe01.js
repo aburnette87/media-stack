@@ -31,6 +31,7 @@ module.exports = async (args) => {
   const identity = (stat) =>
     [stat.dev, stat.ino, stat.size, stat.mtimeMs, stat.ctimeMs].join(':');
   let tool = 'source inspection';
+  let timeout = 120000;
   try {
     check(
       path.normalize(source) === source &&
@@ -57,7 +58,7 @@ module.exports = async (args) => {
     const { stdout } = await exec(
       String(lib.tdarr_ffprobe_path || 'ffprobe'),
       ['-v', 'error', '-show_streams', '-of', 'json', source],
-      { timeout: 120000, maxBuffer: 4 * 1024 * 1024 },
+      { timeout, maxBuffer: 4 * 1024 * 1024 },
     );
     const videos = JSON.parse(stdout).streams.filter(
       (s) => s.codec_type === 'video' && !s.disposition?.attached_pic,
@@ -94,6 +95,14 @@ module.exports = async (args) => {
       format +
       '_mp4toannexb,filter_units=pass_types=' +
       (hevc ? '39-40|62-63' : '6|25');
+    // Allow time to read large sources from shared storage at 16 MiB/s.
+    timeout = Math.min(
+      2 * 60 * 60 * 1000,
+      Math.max(
+        15 * 60 * 1000,
+        120000 + Math.ceil(before.size / (16 * 1024 * 1024)) * 1000,
+      ),
+    );
     const metadata = (
       await exec(
         String(args.ffmpegPath || 'ffmpeg'),
@@ -114,7 +123,12 @@ module.exports = async (args) => {
           format,
           'pipe:1',
         ],
-        { encoding: 'buffer', timeout: 900000, maxBuffer: 32 * 1024 * 1024 },
+        {
+          encoding: 'buffer',
+          timeout,
+          killSignal: 'SIGKILL',
+          maxBuffer: 32 * 1024 * 1024,
+        },
       )
     ).stdout;
     const annexB = metadata.toString('latin1').split(/\x00\x00(?:\x00)?\x01/);
@@ -230,9 +244,16 @@ module.exports = async (args) => {
     );
     return result(1);
   } catch (error) {
-    args.jobLog(
-      '[UHD] HOLD: ' + (error.cmd ? tool + ' failed' : error.message),
-    );
+    const reason =
+      error.killed && error.signal
+        ? tool + ' timed out after ' + timeout / 1000 + ' seconds'
+        : error.cmd
+          ? tool +
+            ' failed (' +
+            (error.code ?? error.signal ?? 'unknown error') +
+            ')'
+          : error.message;
+    args.jobLog('[UHD] HOLD: ' + reason);
     return result(2);
   }
 };

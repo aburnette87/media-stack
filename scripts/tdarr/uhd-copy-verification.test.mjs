@@ -27,12 +27,19 @@ function hexdump(data) {
   return '\n' + lines.join('\n') + '\n';
 }
 
-async function verify({ original = configuration, copied, packetHash = 'a', time = '0.042000' }) {
+async function verify({
+  original = configuration, copied, packetHash = 'a', time = '0.042000',
+  sourceSize = 3, candidateSize = 3, candidateSignal,
+}) {
   const stat = { dev: 1, ino: 2, size: 3, mtimeMs: 4, ctimeMs: 5, nlink: 1, isFile: () => true };
   const logs = [];
+  const packetTimeouts = [];
   const dependencies = {
     fs: {
-      promises: { lstat: async () => stat, realpath: async file => file },
+      promises: {
+        lstat: async file => ({ ...stat, size: file === source ? sourceSize : candidateSize }),
+        realpath: async file => file,
+      },
       createReadStream: () => Readable.from([Buffer.from('fixture')]),
     },
     path: path.posix,
@@ -46,15 +53,19 @@ async function verify({ original = configuration, copied, packetHash = 'a', time
         extradata: hexdump(data), extradata_size: data.length, extradata_hash: extradataHash,
       }] }) };
     } },
-    child_process: { spawn: (_binary, args) => {
+    child_process: { spawn: (_binary, args, options) => {
       const process = new EventEmitter();
       const isSource = args.at(-1) === source;
+      packetTimeouts.push(options.timeout);
       process.stdout = Readable.from([
         'packet|pts_time=0.000000|duration_time=0.041000|data_hash=SHA256:' + 'a'.repeat(64) + '\n',
         'packet|pts_time=' + (isSource ? '0.042000' : time) + '|duration_time=0.041000|data_hash=SHA256:'
           + (isSource ? 'a' : packetHash).repeat(64) + '\n',
       ]);
-      process.stdout.on('end', () => { process.exitCode = 0; process.emit('close', 0); });
+      process.stdout.on('end', () => {
+        const signal = isSource ? undefined : candidateSignal;
+        process.emit('close', signal ? null : 0, signal);
+      });
       return process;
     } },
   };
@@ -62,10 +73,21 @@ async function verify({ original = configuration, copied, packetHash = 'a', time
   new Function('module', 'require', code)(module, name => dependencies[name]);
   const result = await module.exports({
     inputFileObj: { _id: candidate }, originalLibraryFile: { _id: source }, jobLog: line => logs.push(line),
-    variables: { user: { uhd_video_policy: { mode: 'copy', source, fingerprint: '1:2:3:4:5' } } },
+    variables: { user: { uhd_video_policy: { mode: 'copy', source, fingerprint: `1:2:${sourceSize}:4:5` } } },
   });
-  return { ...result, logs };
+  return { ...result, logs, packetTimeouts };
 }
+
+test('packet scans use each file size and a killed working-file probe blocks staging', async () => {
+  const result = await verify({
+    copied: remuxedConfiguration(), sourceSize: 80 * 1024 ** 3,
+    candidateSize: 90 * 1024 ** 3, candidateSignal: 'SIGKILL',
+  });
+  assert.deepEqual(result.packetTimeouts, [5240000, 5880000]);
+  assert.equal(result.outputNumber, 2);
+  assert.match(result.logs.at(-1), /Working file video packet probe killed \(deadline 5880 seconds\)/);
+  assert.equal(result.variables.user.uhd_verified_copy, undefined);
+});
 
 function remuxedConfiguration() {
   const copied = Buffer.from(configuration);
