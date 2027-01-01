@@ -9,6 +9,8 @@
 5. The importer tracks the command in its journal, re-reads Radarr, and verifies the new file ID, profile, size, quality ID, codec, dimensions, destination, and final digest. An uncertain submission or transient `hasFile=false` calls for reconciliation before any resubmission.
 6. By default, the sanitized flow uses direct JavaScript unmonitoring. The optional native path hands off from the verified import to Notify Radarr or Sonarr and then to independent cleanup. Cleanup rechecks Radarr state and permanent bytes, removes matching temporary copies, and retains the journal.
 
+The importer reuses the original and backup hashes it computed in the same attempt if their device, inode, size, modification time, and change time still match before submission. A resumed prepared journal requires fresh hashes. After direct unmonitoring, cleanup can reuse the same attempt's staged and backup hashes when the path, digest, and file identity match. Changed files, native notification, and cleanup retries use full SHA-256 verification. Cleanup always hashes the permanent library file before deleting either temporary copy.
+
 ## Optional native Radarr refresh and unmonitor
 
 For isolated validation with the sanitized flow, set the library variable `radarr_use_native_unmonitor=true` and set the Tdarr global variable `radarr_api_key` to the worker's `RADARR_API_KEY`. The worker must have [Notify Radarr or Sonarr 3.0.0](https://github.com/HaveAGitGat/Tdarr_Plugins/pull/909) installed. The node has `unmonitor_after_refresh` enabled and uses the importer’s configured Radarr URL base.

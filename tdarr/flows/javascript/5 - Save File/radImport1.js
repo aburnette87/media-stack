@@ -37,6 +37,7 @@ module.exports = async (args) => {
   };
   args.variables = args.variables || {};
   const user = (args.variables.user = args.variables.user || {});
+  delete user.radarr_cleanup_verified_copies;
   const lib = (args.userVariables || {}).library || {};
   const log = (s) => args.jobLog(`[Radarr import] ${s}`);
   const result = (n, file = args.inputFileObj) => ({
@@ -108,8 +109,8 @@ module.exports = async (args) => {
       req.end(payload);
     });
   }
-  async function regular(p, root) {
-    const st = await fsp.lstat(p);
+  async function regular(p, root, bigint = false) {
+    const st = await fsp.lstat(p, { bigint });
     check(
       st.isFile() && !st.isSymbolicLink() && st.size > 0,
       `Not a regular nonempty file: ${p}`,
@@ -121,6 +122,20 @@ module.exports = async (args) => {
     check(inside(realRoot, real), `File resolves outside root: ${p}`);
     return st;
   }
+  async function fileIdentity(p, root) {
+    check(inside(root, p), 'Verification path outside expected root');
+    const st = await regular(p, root, true);
+    return [st.dev, st.ino, st.size, st.mtimeNs, st.ctimeNs].join(':');
+  }
+  async function hashStable(p, root, before) {
+    const sha256 = await hash(p);
+    check(
+      (await fileIdentity(p, root)) === before,
+      'File changed during SHA-256 verification: ' + p,
+    );
+    return sha256;
+  }
+  let originalIdentity, verifiedBackup, verifiedStaged;
   let lock;
   let lockPath;
   let journal;
@@ -456,6 +471,7 @@ module.exports = async (args) => {
           context.videoEncodingConfirmed,
         'Remux requires confirmed video encoding before reclassification',
       );
+      originalIdentity = await fileIdentity(source, cfg.source);
       const originalStat = await regular(source, cfg.source);
       if (intentionalUhdCopy) {
         const originalFingerprint = [
@@ -486,19 +502,23 @@ module.exports = async (args) => {
       } catch (e) {
         if (e.code !== 'EEXIST') throw e;
       }
-      await regular(backup, cfg.backups);
-      log('Verifying original backup with SHA-256.');
-      const originalHash = await hash(source);
+      const backupIdentity = await fileIdentity(backup, cfg.backups);
+      log('Verifying original and backup with SHA-256.');
+      const originalHash = await hashStable(
+        source,
+        cfg.source,
+        originalIdentity,
+      );
       check(
-        (await hash(backup)) === originalHash,
+        (await hashStable(backup, cfg.backups, backupIdentity)) ===
+          originalHash,
         'Original backup mismatch; import blocked',
       );
-      const after = await fsp.stat(source);
-      check(
-        after.size === originalStat.size &&
-          after.mtimeMs === originalStat.mtimeMs,
-        'Original changed while backing up',
-      );
+      verifiedBackup = {
+        path: backup,
+        sha256: originalHash,
+        identity: backupIdentity,
+      };
       journal = {
         version: 1,
         movieId,
@@ -541,11 +561,25 @@ module.exports = async (args) => {
             appOriginal,
         'Original movie folder or file path changed since backup',
       );
-      check(
-        (await hash(source)) === journal.originalHash &&
-          (await hash(journal.backup)) === journal.originalHash,
-        'Original/backup changed; import blocked',
-      );
+      if (!verifiedBackup) {
+        log(
+          'Reverifying original and backup from a prepared journal with SHA-256.',
+        );
+        originalIdentity = await fileIdentity(source, cfg.source);
+        const backupIdentity = await fileIdentity(journal.backup, cfg.backups);
+        check(
+          (await hashStable(source, cfg.source, originalIdentity)) ===
+            journal.originalHash &&
+            (await hashStable(journal.backup, cfg.backups, backupIdentity)) ===
+              journal.originalHash,
+          'Original/backup changed; import blocked',
+        );
+        verifiedBackup = {
+          path: journal.backup,
+          sha256: journal.originalHash,
+          identity: backupIdentity,
+        };
+      }
       // Confirm Radarr sees this exact staging file. Do not pass movieId: it changes GET semantics.
       const previews = await api(
         'GET',
@@ -621,9 +655,23 @@ module.exports = async (args) => {
           `Allowing custom-format upgrade rejection for verified Tdarr replacement: ${rejection.reason}`,
         );
       }
+      log('Verifying staged file with SHA-256 before submission.');
+      const stagedIdentity = await fileIdentity(staged, cfg.stage);
       check(
-        (await hash(staged)) === journal.stagedHash,
+        (await hashStable(staged, cfg.stage, stagedIdentity)) ===
+          journal.stagedHash,
         'Staged file changed before submission',
+      );
+      verifiedStaged = {
+        path: staged,
+        sha256: journal.stagedHash,
+        identity: stagedIdentity,
+      };
+      check(
+        (await fileIdentity(source, cfg.source)) === originalIdentity &&
+          (await fileIdentity(journal.backup, cfg.backups)) ===
+            verifiedBackup.identity,
+        'Original/backup changed; import blocked',
       );
       journal.phase = 'submitting';
       await save();
@@ -801,6 +849,13 @@ module.exports = async (args) => {
     await save();
     user.radarr_import_status = 'finished';
     user.radarr_import_review = false;
+    if (verifiedStaged && verifiedBackup) {
+      // Only pass byte verification from this invocation to the immediate cleanup node.
+      user.radarr_cleanup_verified_copies = {
+        staged: verifiedStaged,
+        backup: verifiedBackup,
+      };
+    }
     log(
       `Finished: movie ${movieId}, file ${mf.id}, unmonitored; profile preserved. Staging and backup retained.`,
     );

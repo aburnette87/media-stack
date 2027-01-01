@@ -28,6 +28,8 @@ module.exports = async (args) => {
     backups = root + '/.tdarr-original-backups';
   args.variables = args.variables || {};
   const u = (args.variables.user = args.variables.user || {});
+  const verifiedCopies = u.radarr_cleanup_verified_copies;
+  delete u.radarr_cleanup_verified_copies;
   const lib = (args.userVariables || {}).library || {};
   const key = String(process.env.RADARR_API_KEY || '');
   const check = (v, m) => {
@@ -46,12 +48,12 @@ module.exports = async (args) => {
     outputNumber: n,
     variables: args.variables,
   });
-  const ident = (s) => [s.dev, s.ino, s.size, s.mtimeMs, s.ctimeMs].join(':');
+  const ident = (s) => [s.dev, s.ino, s.size, s.mtimeNs, s.ctimeNs].join(':');
   async function regular(p, r, missing = false) {
     check(inside(r, p), 'Path outside allowed root');
     let s;
     try {
-      s = await fsp.lstat(p);
+      s = await fsp.lstat(p, { bigint: true });
     } catch (e) {
       if (missing && e.code === 'ENOENT') return null;
       throw e;
@@ -221,7 +223,8 @@ module.exports = async (args) => {
     log('Verifying permanent library file SHA-256.');
     const kept = await regular(j.destination, library);
     check(
-      kept.size === j.size && (await hash(j.destination)) === j.stagedHash,
+      Number(kept.size) === j.size &&
+        (await hash(j.destination)) === j.stagedHash,
       'Permanent file hash mismatch',
     );
     check(
@@ -247,10 +250,10 @@ module.exports = async (args) => {
       ),
       statSync: {
         ...out.statSync,
-        size: kept.size,
-        mtimeMs: kept.mtimeMs,
-        ctimeMs: kept.ctimeMs,
-        nlink: kept.nlink,
+        size: Number(kept.size),
+        mtimeMs: Number(kept.mtimeNs) / 1e6,
+        ctimeMs: Number(kept.ctimeNs) / 1e6,
+        nlink: Number(kept.nlink),
       },
     };
     if (out.ffProbeData)
@@ -271,12 +274,25 @@ module.exports = async (args) => {
         );
         continue;
       }
-      log('Verifying ' + name + ' before deletion.');
-      check((await hash(p)) === h, 'Changed ' + name + '; retained');
-      check(
-        ident(await regular(p, r)) === ident(s),
-        'Target changed during hash',
-      );
+      const verified = verifiedCopies?.[name];
+      if (
+        !nativePending &&
+        !j.cleanup &&
+        verified?.path === p &&
+        verified.sha256 === h &&
+        verified.identity === ident(s)
+      ) {
+        log(
+          'Reusing importer SHA-256 verification for unchanged ' + name + '.',
+        );
+      } else {
+        log('Verifying ' + name + ' before deletion.');
+        check((await hash(p)) === h, 'Changed ' + name + '; retained');
+        check(
+          ident(await regular(p, r)) === ident(s),
+          'Target changed during hash',
+        );
+      }
       candidates.push({ name, p, r, s });
     }
     await verifyRecord();
