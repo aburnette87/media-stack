@@ -1182,7 +1182,7 @@
       }
     },
     {
-      "name": "Input - Previously skipped; original retained",
+      "name": "Input - Skip complete; original retained",
       "sourceRepo": "Community",
       "pluginName": "comment",
       "version": "1.0.0",
@@ -1233,6 +1233,21 @@
       "position": {
         "x": 820,
         "y": 270
+      }
+    },
+    {
+      "name": "Input - Verify retained HD file and unmonitor in Radarr",
+      "sourceRepo": "Community",
+      "pluginName": "customFunction",
+      "version": "1.0.0",
+      "inputsDB": {
+        "code": "module.exports = async (args) => {\n  const fs = require('fs').promises;\n  const path = require('path').posix;\n  const crypto = require('crypto');\n  const sourceRoot = '/sanitized/tdarr/media/movies';\n  const hdRoot = sourceRoot + '/hd';\n  const radarrRoot = '/sanitized/manager/movies';\n  const apiBase = 'http://manager-1.invalid/radarr/api/v3';\n  const state = '/sanitized/tdarr/media/transcoded/movies/.tdarr-import-state';\n  const records = '/sanitized/tdarr/media/transcoded/movies/.tdarr-skip-records';\n  const lib = (args.userVariables || {}).library || {};\n  const source = String(args.inputFileObj?._id || '');\n  const result = (outputNumber) => ({\n    outputFileObj: args.inputFileObj,\n    outputNumber,\n    variables: args.variables,\n  });\n  const enabled = (key) => String(lib[key]).toLowerCase() === 'true';\n  if (\n    !source.startsWith(hdRoot + '/') ||\n    !enabled('skip_record_enabled') ||\n    !enabled('radarr_import_enabled') ||\n    enabled('test_mode')\n  ) return result(1);\n\n  const check = (ok, message) => {\n    if (!ok) throw new Error(message);\n  };\n  const id = (value) => Number.isSafeInteger(value) && value > 0;\n  async function readRecord(file) {\n    const stat = await fs.lstat(file);\n    check(stat.isFile() && stat.size < 2 * 1024 * 1024, 'Invalid record file');\n    return JSON.parse(await fs.readFile(file, 'utf8'));\n  }\n  async function sourceStat(record) {\n    const stat = await fs.lstat(source);\n    const identity = [stat.dev, stat.ino, stat.size, stat.mtimeMs, stat.ctimeMs].join(':');\n    check(\n      stat.isFile() && stat.size > 0 && stat.size === record.sourceSize &&\n      identity === record.sourceIdentity && (await fs.realpath(source)) === source,\n      'Retained file no longer matches the skip record',\n    );\n    return stat;\n  }\n  const apiKey = process.env.RADARR_API_KEY;\n  async function api(endpoint, options) {\n    const response = await fetch(apiBase + endpoint, {\n      ...options,\n      redirect: 'error',\n      signal: AbortSignal.timeout(30000),\n      headers: { 'X-Api-Key': apiKey, 'Content-Type': 'application/json' },\n    });\n    check(response.ok, 'Radarr returned HTTP ' + response.status);\n    if (!options) return response.json();\n    await response.body?.cancel();\n  }\n\n  let lock;\n  let lockPath;\n  try {\n    check(path.normalize(source) === source, 'Unexpected retained file path');\n    const key = crypto.createHash('sha256').update(source).digest('hex');\n    const record = await readRecord(path.join(records, key + '.json'));\n    check(\n      record.version === 1 && record.policy === 'skip-record-v1' &&\n      record.status === 'skipped' && record.source === source &&\n      Array.isArray(record.reasons) && record.reasons.length > 0,\n      'Invalid completed skip record',\n    );\n    if (record.reasons.length !== 1 || record.reasons[0] !== 'low_bitrate_skip') {\n      return result(1);\n    }\n\n    const stat = await sourceStat(record);\n    check(apiKey, 'RADARR_API_KEY is missing from this worker');\n    const radarrFile = radarrRoot + source.slice(sourceRoot.length);\n    const folder = path.dirname(radarrFile);\n    const tmdb = path.basename(source).match(/\\{tmdb-(\\d+)\\}/i);\n    const movies = await api('/movie');\n    check(Array.isArray(movies), 'Unexpected Radarr movie list');\n    const matches = movies.filter((movie) => movie.path?.replace(/\\/+$/, '') === folder);\n    check(matches.length === 1 && id(matches[0].id), 'Retained folder must match one Radarr movie');\n    const movieId = matches[0].id;\n\n    // Share the import lock, including when a job has a lock but no journal yet.\n    await fs.mkdir(state, { recursive: true });\n    lockPath = path.join(state, movieId + '.lock');\n    lock = await fs.open(lockPath, 'wx', 0o600);\n    await lock.writeFile(JSON.stringify({ movieId, source, created: new Date().toISOString() }));\n    let journal;\n    try {\n      journal = await readRecord(path.join(state, movieId + '.json'));\n    } catch (error) {\n      if (error.code !== 'ENOENT') throw error;\n    }\n    check(\n      journal === undefined ||\n        (journal?.version === 1 && journal.phase === 'finished' && journal.cleanup?.completedAt),\n      'Radarr import recovery or cleanup is pending',\n    );\n\n    const readMovie = () => api('/movie/' + movieId);\n    const movie = await readMovie();\n    const fileId = movie?.movieFileId;\n    const profileId = movie?.qualityProfileId;\n    const matchesFile = (current) =>\n      current?.id === movieId &&\n      current.path?.replace(/\\/+$/, '') === folder &&\n      (!tmdb || Number(tmdb[1]) === current.tmdbId) &&\n      current.hasFile === true &&\n      id(profileId) && current.qualityProfileId === profileId &&\n      id(fileId) && current.movieFileId === fileId &&\n      current.movieFile?.id === fileId &&\n      current.movieFile.movieId === movieId &&\n      current.movieFile.path === radarrFile &&\n      current.movieFile.size === stat.size;\n    check(matchesFile(movie), 'Radarr does not track the exact retained file');\n    await sourceStat(record);\n    if (movie.monitored === false) {\n      args.jobLog('[Radarr retained HD] Movie ' + movieId + ' already unmonitored; retained file verified.');\n      return result(1);\n    }\n\n    check(movie.monitored === true, 'Invalid Radarr monitoring state');\n    await api('/movie/editor', {\n      method: 'PUT',\n      body: JSON.stringify({ movieIds: [movieId], monitored: false }),\n    });\n    const updated = await readMovie();\n    check(matchesFile(updated) && updated.monitored === false, 'Radarr unmonitor verification failed');\n    await sourceStat(record);\n    args.jobLog('[Radarr retained HD] Unmonitored movie ' + movieId + ' with retained file ' + fileId + '.');\n    return result(1);\n  } catch (error) {\n    const message = String(error.message || error).split(apiKey || '\\u0000').join('[REDACTED]');\n    args.jobLog('[Radarr retained HD] STOP: ' + message + '; inspect Radarr and the skip record.');\n    return result(2);\n  } finally {\n    if (lock) {\n      await lock.close();\n      await fs.unlink(lockPath);\n    }\n  }\n};\n"
+      },
+      "fpEnabled": true,
+      "id": "radKeepHD1",
+      "position": {
+        "x": 792,
+        "y": -1668
       }
     }
   ],
@@ -1899,7 +1914,7 @@
       "id": "skip-skipInput1-2",
       "source": "skipInput1",
       "sourceHandle": "2",
-      "target": "skipInputEnd",
+      "target": "radKeepHD1",
       "targetHandle": null
     },
     {
@@ -1936,6 +1951,27 @@
       "target": "uhdInHold1",
       "targetHandle": null,
       "id": "uhdHoldErr"
+    },
+    {
+      "id": "radKeepDone",
+      "source": "radKeepHD1",
+      "sourceHandle": "1",
+      "target": "skipInputEnd",
+      "targetHandle": null
+    },
+    {
+      "id": "radKeepFail",
+      "source": "radKeepHD1",
+      "sourceHandle": "2",
+      "target": "skipInputErr",
+      "targetHandle": null
+    },
+    {
+      "id": "radKeepError",
+      "source": "radKeepHD1",
+      "sourceHandle": "err1",
+      "target": "skipInputErr",
+      "targetHandle": null
     }
   ],
   "isUiLocked": false
